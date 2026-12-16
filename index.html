@@ -37,10 +37,21 @@
     /* ===== ヘッダー ===== */
     .header { padding: 26px 0 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
     .header .title { font-size: 22px; font-weight: 700; letter-spacing: 0.06em; }
-    .season { margin-top: 8px; width: 100%; display: flex; align-items: center; justify-content: space-between; border: 1px solid #C9AE7C; border-radius: 999px; padding: 2px 4px; background: var(--card); }
-    .season button { width: 44px; height: 44px; border: none; background: none; color: var(--gold-text); font-size: 20px; }
-    .season button:disabled { opacity: 0.3; }
-    .season .name { font-weight: 700; letter-spacing: 0.08em; }
+    /* シーズン切り替え：横に並んだ「しおり」から選ぶ */
+    .seasons { margin-top: 10px; width: 100%; display: flex; flex-direction: column; gap: 6px; }
+    .seasons-cap { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; color: var(--muted); letter-spacing: 0.12em; }
+    .seasons-cap::before, .seasons-cap::after { content: ""; height: 1px; width: 36px; background: #C9AE7C; }
+    /* 左右に余白をとって、端のタブでも真ん中まで来られるようにする */
+    .seasons-row { position: relative; display: flex; gap: 8px; overflow-x: auto; padding: 4px calc(50% - 52px) 6px; scroll-snap-type: x proximity; scrollbar-width: none;
+      -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%); }
+    .seasons-row::-webkit-scrollbar { display: none; }
+    .season-tab { flex: 0 0 auto; scroll-snap-align: center; min-width: 104px; min-height: 52px; padding: 6px 14px; border-radius: 26px 26px 10px 10px; border: 1px solid var(--line); background: var(--card); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.3; color: var(--muted); }
+    .season-tab .y { font-size: 12px; }
+    .season-tab .p { font-size: 16px; font-weight: 700; color: var(--ink); }
+    .season-tab.on { background: var(--green); border-color: var(--green); box-shadow: inset 0 0 0 3px var(--green), inset 0 0 0 4px var(--gold-dark); color: var(--gold); }
+    .season-tab.on .p { color: var(--on-dark); }
+    .season-tab .now-dot { font-size: 11px; color: var(--wine); font-weight: 700; }
+    .season-tab.on .now-dot { color: var(--gold); }
 
     /* ===== 共通パーツ ===== */
     .section { display: flex; flex-direction: column; gap: 12px; margin-top: 22px; }
@@ -188,10 +199,9 @@
       <div class="title">三鷹シェアハウス上映会</div>
       <svg class="ornament" width="140" height="14" viewBox="0 0 140 14" fill="none" stroke="#B08A48" stroke-width="1.2" aria-hidden="true"><path d="M2 7C24 7 34 1 52 7S62 12 66 7"/><path d="M138 7C116 7 106 1 88 7S78 12 74 7"/><path d="M70 2L74 7L70 12L66 7Z" fill="#B08A48"/></svg>
       <div id="user-display" class="tiny muted">ユーザー情報を確認中...</div>
-      <div id="season" class="season hidden">
-        <button id="season-prev" aria-label="前のシーズン">‹</button>
-        <div class="name" id="season-name"></div>
-        <button id="season-next" aria-label="次のシーズン">›</button>
+      <div id="season" class="seasons hidden">
+        <div class="seasons-cap">シーズンを選ぶ</div>
+        <div class="seasons-row" id="season-row" role="tablist" aria-label="シーズン"></div>
       </div>
     </header>
     <main id="view">
@@ -235,6 +245,7 @@
     let adminEventId = null;
     const picked = {};            // 感想の選択状態 { eventId: Set }
     let justStamped = null;       // 今押したスタンプ（演出用）
+    let seasonRowReady = false;   // シーズンのタブを一度表示したか（2回目以降はなめらかに動かす）
 
     /* ============================================================
      * 小さな道具
@@ -287,7 +298,7 @@
       if (!f) return "open";
       const t = today0();
       if (t < day0(f)) return "before";
-      const close = day0(l); close.setDate(close.getDate() + (D.quizDeadlineDays || 7));
+      const close = day0(l); close.setDate(close.getDate() + (D.quizDeadlineDays || 182));
       return t > close ? "closed" : "open";
     }
     function myBooking(id) { return D.userBookings[id] || null; }
@@ -311,13 +322,16 @@
         .filter(id => (D.events[id].season || "未設定") === s && D.events[id].name)
         .sort((a, b) => ((firstDate(D.events[a]) || Infinity) - (firstDate(D.events[b]) || Infinity)));
     }
+    // シーズン名（GASと同じ決め方：1年を 1〜6月／7〜12月 に分ける）
+    function seasonLabelOf(d) { return `${d.getFullYear()}年 ${d.getMonth() < 6 ? "1–6月" : "7–12月"}`; }
+    // 最初に開くシーズン：今日が含まれる半年。そこに上映がなければ次に近いシーズン
     function pickDefaultSeason() {
       const list = seasonsSorted();
-      const t = today0();
-      for (const s of list) {
-        if (seasonEvents(s).some(id => { const l = lastDate(D.events[id]); return !l || day0(l) >= t; })) return s;
-      }
-      return list[list.length - 1] || "";
+      const cur = seasonLabelOf(today0());
+      if (list.includes(cur)) return cur;
+      const t = today0().getTime();
+      const future = list.filter(s => seasonEvents(s).some(id => { const f = firstDate(D.events[id]); return f && f.getTime() >= t; }));
+      return future[0] || list[list.length - 1] || "";
     }
 
     function doorHtml(id, w, h) {
@@ -406,11 +420,23 @@
     function render() {
       // シーズン切り替え
       const list = seasonsSorted();
-      const idx = list.indexOf(season);
+      const cur = seasonLabelOf(today0());
       document.getElementById("season").classList.toggle("hidden", tab === "admin" || list.length === 0);
-      document.getElementById("season-name").textContent = `${season} シーズン`;
-      document.getElementById("season-prev").disabled = idx <= 0;
-      document.getElementById("season-next").disabled = idx >= list.length - 1;
+      const row = document.getElementById("season-row");
+      const prevLeft = row.scrollLeft;
+      row.innerHTML = list.map(s => {
+        const m = s.match(/^(\d{4})年\s*(.+)$/);
+        const y = m ? m[1] + "年" : "", p = m ? m[2] : s;
+        return `<button class="season-tab ${s === season ? "on" : ""}" role="tab" aria-selected="${s === season}" data-act="season" data-season="${esc(s)}">
+            <span class="y">${esc(y)}</span><span class="p">${esc(p)}</span>${s === cur ? '<span class="now-dot">いま</span>' : ""}</button>`;
+      }).join("");
+      // 選んだタブを真ん中へ（前の位置から、なめらかに移動）
+      row.scrollLeft = prevLeft;
+      const onTab = row.querySelector(".season-tab.on");
+      if (onTab && tab !== "admin") {
+        row.scrollTo({ left: onTab.offsetLeft - (row.clientWidth - onTab.offsetWidth) / 2, behavior: seasonRowReady ? "smooth" : "auto" });
+        seasonRowReady = true;
+      }
 
       // タブバー
       const hasStampTask = computeTasks().some(t => t.type === "quiz");
@@ -844,7 +870,7 @@
           </div>
           <details class="card"><summary>イベント情報を編集 ›</summary><div>
             <label class="field">イベント名</label><input type="text" id="ed-name" value="${esc(ev.name)}">
-            <label class="field">シーズン</label><input type="text" id="ed-season" value="${esc(ev.season)}">
+            <div class="tiny muted" style="margin-top:8px">シーズン：${esc(ev.season)}（上映日から自動で決まります）</div>
             <label class="field">参加費（無料は0）</label><input type="text" id="ed-price" value="${esc(ev.price)}">
             <label class="field">PayPayリンク</label><input type="text" id="ed-pay" value="${esc(ev.payPayLink)}">
             ${[0, 1, 2].map(i => `<label class="field">候補日程${"①②③"[i]}（例：2027/01/10 19:00）</label><input type="text" id="ed-date${i + 1}" value="${esc(ev.dates[i] || "")}">`).join("")}
@@ -889,7 +915,7 @@
       e.preventDefault();
 
       if (act === "tab") { tab = el.dataset.tab; closeSheet(); render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
-      else if (act === "season") { season = el.dataset.season; render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+      else if (act === "season") { season = el.dataset.season; adminEventId = null; render(); }
       else if (act === "sheet") openSheet(id, el.dataset.focus);
       else if (act === "close") closeSheet();
       else if (act === "pay") { const ev = D.events[id]; if (ev.payPayLink) openExternal(ev.payPayLink); }
@@ -937,7 +963,7 @@
       else if (act === "resolve") run({ action: "ADMIN_RESOLVE_FAILURE", row: +el.dataset.row }, "確認済みにしました");
       else if (act === "save") {
         const v = k => document.getElementById(k).value.trim();
-        const payload = { action: "UPDATE_EVENT_MASTER", eventId: id, name: v("ed-name"), season: v("ed-season"), price: v("ed-price"), payPayLink: v("ed-pay"),
+        const payload = { action: "UPDATE_EVENT_MASTER", eventId: id, name: v("ed-name"), price: v("ed-price"), payPayLink: v("ed-pay"),
           date1: v("ed-date1"), date2: v("ed-date2"), date3: v("ed-date3"), catchphrase: v("ed-catch"), prepare: document.getElementById("ed-prepare").value,
           question: v("ed-question"), answer: v("ed-answer"), imageUrl: v("ed-image") };
         run(payload, "更新しました");
@@ -946,8 +972,6 @@
     document.addEventListener("change", (e) => {
       if (e.target.matches('[data-act="admin-season"]')) { season = e.target.value; adminEventId = null; render(); }
     });
-    document.getElementById("season-prev").onclick = () => { const l = seasonsSorted(); const i = l.indexOf(season); if (i > 0) { season = l[i - 1]; adminEventId = null; render(); } };
-    document.getElementById("season-next").onclick = () => { const l = seasonsSorted(); const i = l.indexOf(season); if (i < l.length - 1) { season = l[i + 1]; adminEventId = null; render(); } };
 
     /* ============================================================
      * 起動
