@@ -2,704 +2,216 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>シェアハウス 上映会スタンプラリー</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>三鷹シェアハウス上映会</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Kaisei+Opti&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Kaisei+Opti:wght@400;500;700&family=Cormorant+Garamond:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <style>
+    /* ===== 色と文字（モックアップ「文字と色」と同じ） ===== */
     :root {
-      --primary-color: #2c3e50;
-      --accent-color: #e74c3c;
-      --success-color: #27ae60;
-      --warning-color: #f39c12;
-      --bg-color: #f4f6f9;
-      --card-bg: #ffffff;
-      --text-color: #333333;
-      --border-color: #e1e8ed;
+      --green: #1E3A33; --green2: #24443B; --green-line: #47625A;
+      --gold: #DCC089; --gold-dark: #B08A48; --gold-text: #8A6A30;
+      --wine: #7A2E3B; --wine-soft: #F6E6E4;
+      --paper: #F1E8D8; --card: #FBF6EC; --line: #D9C6A0; --line-soft: #E8DCC4;
+      --ink: #2B231E; --muted: #6B5E52; --on-dark: #F6EEDF; --on-dark-muted: #CFC3AC;
+      --ok: #2F5A43;
     }
-
-    * { font-family: inherit; box-sizing: border-box; }
-
+    * { box-sizing: border-box; font-family: inherit; }
     body {
-      font-family: 'Kaisei Opti', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: var(--bg-color);
-      color: var(--text-color);
-      margin: 0;
-      padding: 16px;
-      padding-bottom: 50px;
+      margin: 0; background: var(--paper); color: var(--ink);
+      font-family: 'Kaisei Opti', serif; font-size: 16px; line-height: 1.65;
+      -webkit-tap-highlight-color: transparent;
     }
-
-    .container { max-width: 600px; margin: 0 auto; }
-
-    .header {
-      text-align: center;
-      margin-bottom: 16px;
-      padding: 16px;
-      background-color: var(--card-bg);
-      border-radius: 12px;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-    }
-
-    .header h1 { font-size: 1.4rem; margin: 0 0 8px 0; color: var(--primary-color); }
-
-    .user-info {
-      font-size: 0.85rem;
-      color: #666;
-      background: #f8f9fa;
-      padding: 6px 12px;
-      border-radius: 20px;
-      display: inline-block;
-    }
-
-    /* 最上部シーズンセレクター */
-    .season-selector-wrapper {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: #ffffff;
-      border: 2px solid var(--primary-color);
-      border-radius: 12px;
-      padding: 10px 14px;
-      margin-bottom: 16px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-    }
-
-    .season-nav-btn {
-      background: #edf2f7;
-      border: 1px solid #cbd5e0;
-      color: #2d3748;
-      border-radius: 8px;
-      padding: 6px 14px;
-      font-size: 0.85rem;
-      font-weight: bold;
-      cursor: pointer;
-      width: auto;
-    }
-    .season-nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
-
-    .season-title-display {
-      font-size: 1.15rem;
-      font-weight: bold;
-      color: var(--primary-color);
-      text-align: center;
-    }
-
-    .tab-nav {
-      display: flex;
-      background: #e0e6ed;
-      border-radius: 10px;
-      padding: 4px;
-      margin-bottom: 20px;
-    }
-
-    .tab-btn {
-      flex: 1;
-      padding: 12px 8px;
-      border: none;
-      background: none;
-      font-size: 0.95rem;
-      font-weight: bold;
-      color: #666;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .tab-btn.active {
-      background: var(--card-bg);
-      color: var(--primary-color);
-      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
-    }
-
-    .tab-content { display: none; }
-    .tab-content.active { display: block; }
-
-    .section-header-title {
-      font-size: 1.3rem;
-      font-weight: bold;
-      color: var(--primary-color);
-      margin: 24px 0 12px 4px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      border-left: 4px solid var(--primary-color);
-      padding-left: 8px;
-    }
-
-    .guide-box {
-      background: #fffbe6;
-      border: 1px solid #ffe58f;
-      padding: 12px 16px;
-      border-radius: 10px;
-      margin-bottom: 16px;
-      font-size: 0.85rem;
-      line-height: 1.5;
-    }
-
-    /* ステップ報酬のアンロック表示バッジ */
-    .reward-tier-box {
-      background: #ffffff;
-      border: 2px solid #f39c12;
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 16px;
-      box-shadow: 0 4px 10px rgba(243, 156, 18, 0.15);
-    }
-    .reward-tier-title {
-      font-weight: bold;
-      font-size: 0.95rem;
-      color: #d35400;
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .reward-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 6px 10px;
-      margin-bottom: 6px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      background: #fdf6ec;
-      border: 1px dashed #f39c12;
-    }
-    .reward-item.unlocked {
-      background: #f0fdf4;
-      border: 1px solid var(--success-color);
-      color: #166534;
-      font-weight: bold;
-    }
-    .reward-item.locked {
-      background: #f8f9fa;
-      border: 1px solid #e2e8f0;
-      color: #a0aec0;
-    }
-
-    .stamp-board {
-      background: #fff;
-      border: 2px dashed #bdc3c7;
-      border-radius: 16px;
-      padding: 16px;
-      margin-bottom: 24px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-    }
-
-    .stamp-board-title {
-      text-align: center;
-      font-weight: bold;
-      color: var(--primary-color);
-      font-size: 1.1rem;
-      margin-bottom: 8px;
-    }
-
-    .stamp-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-      width: 100%;
-      box-sizing: border-box;
-    }
-
-    .stamp-cell {
-      width: 100%;             
-      min-height: 100px;       
-      background-color: #f8f9fa;
-      border: 2px solid #e0e0e0;
-      border-radius: 12px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 8px;
-      text-align: center;
-      position: relative;
-    }
-
-    .stamp-cell.stamped { background-color: #f0fdf4; border-color: var(--success-color); }
-    .stamp-mark { font-size: 2.5rem; line-height: 1; margin-bottom: 4px; animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-    .stamp-empty { font-size: 1.8rem; color: #ccc; font-weight: bold; margin-bottom: 4px; }
-    .stamp-event-name { font-size: 0.7rem; font-weight: bold; color: #555; width: 100%; word-break: break-all; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.2; }
-
-    @keyframes popIn { 0% { transform: scale(0); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-
-    .loading-container {
-      text-align: center;
-      padding: 40px 20px;
-      background: var(--card-bg);
-      border-radius: 12px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-    }
-
-    .progress-bar-wrapper {
-      width: 100%;
-      background-color: #e0e0e0;
-      border-radius: 10px;
-      overflow: hidden;
-      margin: 12px 0 6px 0;
-      height: 12px;
-    }
-
-    .progress-bar { height: 100%; width: 0%; background-color: var(--primary-color); transition: width 0.5s ease; }
-    .status-text { font-size: 0.9rem; color: #666; margin-bottom: 8px; }
-
-    .error-box {
-      color: var(--accent-color);
-      background-color: #fde8e8;
-      padding: 12px;
-      border-radius: 8px;
-      margin-top: 15px;
-      font-size: 0.85rem;
-      text-align: left;
-      word-break: break-all;
-    }
-
-    .card {
-      background: var(--card-bg);
-      border-radius: 12px;
-      padding: 20px;
-      margin-bottom: 20px;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-      border: 1px solid var(--border-color);
-      overflow: hidden;
-    }
-
-    .card.disabled-card { background-color: #f8f9fa; opacity: 0.85; border-color: #d1d8e0; }
-
-    /* --- 日程選択チップのスタイル --- */
-    .date-chips-container {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    
-    .date-chip-btn {
-      background-color: #ffffff;
-      border: 1px solid #cbd5e0;
-      color: #2d3748;
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      font-weight: bold;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      width: auto;
-      flex: 1;
-      min-width: 120px;
-      text-align: center;
-    }
-    
-    .date-chip-btn:hover {
-      background-color: #edf2f7;
-      border-color: #4299e1;
-    }
-    
-    .date-chip-btn.selected {
-      background-color: var(--primary-color);
-      color: #ffffff;
-      border-color: var(--primary-color);
-      box-shadow: 0 2px 6px rgba(44, 62, 80, 0.25);
-    }
-    
-    .date-chip-btn.cancel-chip {
-      border-color: #feb2b2;
-      color: #e53e3e;
-    }
-    .date-chip-btn.cancel-chip.selected {
-      background-color: #e53e3e;
-      color: #ffffff;
-      border-color: #e53e3e;
-    }
-
-    .poster-box {
-      width: 100%;
-      max-width: 300px;
-      height: 300px;
-      aspect-ratio: 2 / 3;
-      border-radius: 8px;
-      overflow: hidden;
-      margin: 0 auto 16px auto;
-      background-color: #1a252f;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.15);
-    }
-
-    .poster-img { width: 100%; height: 100%; object-fit: cover; object-position: center; }
-    .card-title { font-size: 1.25rem; font-weight: bold; color: var(--primary-color); margin-top: 0; margin-bottom: 8px; padding-bottom: 4px; }
-
-    .catchphrase-box {
-      background: #fdf6ec;
-      border-left: 4px solid #f39c12;
-      padding: 8px 12px;
-      border-radius: 4px;
-      font-size: 0.88rem;
-      color: #5c3c00;
-      font-weight: 500;
-      margin-bottom: 14px;
-      line-height: 1.4;
-      white-space: pre-wrap;
-    }
-
-    .price-tag {
-      display: inline-block;
-      background: #edf2f7;
-      color: #2d3748;
-      font-size: 0.8rem;
-      font-weight: bold;
-      padding: 3px 8px;
-      border-radius: 6px;
-      margin-bottom: 8px;
-    }
-
-    .coupon-check-box {
-      background: #fff9db;
-      border: 1px solid #fcc419;
-      border-radius: 8px;
-      padding: 10px 12px;
-      margin: 10px 0;
-      font-size: 0.85rem;
-      color: #856404;
-      font-weight: bold;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .coupon-check-box input { width: 18px; height: 18px; cursor: pointer; }
-
-    .stamp-badge { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; margin-bottom: 16px; }
-    .stamp-badge.got { background-color: #e8f8f5; color: var(--success-color); border: 1px solid var(--success-color); }
-    .stamp-badge.not-got { background-color: #fef9e7; color: var(--warning-color); border: 1px solid var(--warning-color); }
-    .stamp-badge.upcoming { background-color: #edf2f7; color: #4a5568; border: 1px solid #cbd5e0; }
-    .stamp-badge.ended { background-color: #edf2f7; color: #718096; border: 1px solid #cbd5e0; }
-
-    .section-box { background-color: var(--bg-color); padding: 14px; border-radius: 8px; margin-bottom: 16px; }
-
-    .all-dates-box {
-      background: #ffffff;
-      border: 1px solid #e1e8ed;
-      border-radius: 8px;
-      padding: 10px 12px;
-      margin: 8px 0 14px 0;
-    }
-
-    .date-row-item {
-      padding: 6px 0;
-      border-bottom: 1px dashed #edf2f7;
-    }
-    .date-row-item:last-child { border-bottom: none; }
-
-    .date-row-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.85rem;
-      color: #333;
-    }
-
-    .member-toggle-btn {
-      background-color: #edf2f7;
-      color: #2b6cb0;
-      border: 1px solid #cbd5e0;
-      border-radius: 12px;
-      padding: 3px 10px;
-      font-size: 0.75rem;
-      font-weight: bold;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      transition: all 0.2s ease;
-      width: auto;
-    }
-
-    .member-toggle-btn:hover { background-color: #e2e8f0; border-color: #4299e1; }
-    .member-toggle-btn.empty { background-color: #f7fafc; color: #a0aec0; border-color: #e2e8f0; cursor: default; }
-
-    .members-accordion {
-      display: none;
-      padding: 8px;
-      margin-top: 6px;
-      background: #f7fafc;
-      border-radius: 6px;
-      border: 1px solid #e2e8f0;
-    }
-    .members-accordion.active { display: block; }
-
-    .members-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-    .member-tag { background: #ffffff; border: 1px solid #cbd5e0; border-radius: 12px; padding: 2px 8px; font-size: 0.78rem; color: #2d3748; }
-
-    .admin-box {
-      background-color: #fff8e7;
-      border: 1px solid #f39c12;
-      padding: 16px;
-      border-radius: 8px;
-      margin-top: 16px;
-    }
-
-    .admin-box label { font-weight: bold; color: #333; margin-top: 8px; display: block; }
-    .admin-box input[type="text"], .admin-box select { margin-bottom: 8px; }
-
-    .booking-list-box {
-      background-color: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 6px;
-      padding: 10px;
-      margin-top: 10px;
-      max-height: 160px;
-      overflow-y: auto;
-    }
-
-    .booking-item {
-      font-size: 0.8rem;
-      padding: 6px 0;
-      border-bottom: 1px dashed #e2e8f0;
-      display: flex;
-      justify-content: space-between;
-    }
-    .booking-item:last-child { border-bottom: none; }
-
-    .section-title { font-size: 0.9rem; font-weight: bold; margin-bottom: 8px; color: #555; }
-    .booking-status { font-size: 0.9rem; color: var(--success-color); font-weight: bold; margin-bottom: 8px; }
-
-    label { display: block; font-size: 0.85rem; color: #666; margin-bottom: 4px; }
-
-    select, input[type="text"] {
-      width: 100%;
-      padding: 10px;
-      margin-bottom: 10px;
-      border: 1px solid #ccc;
-      border-radius: 6px;
-      font-size: 0.95rem;
-      background-color: #fff;
-    }
-
-    .btn-group { display: flex; gap: 8px; }
-
-    button {
-      width: 100%;
-      padding: 11px;
-      background-color: var(--primary-color);
-      color: white;
-      border: none;
-      border-radius: 6px;
-      font-size: 0.95rem;
-      font-weight: bold;
-      cursor: pointer;
-      transition: background-color 0.2s;
-    }
-
-    button.btn-danger { background-color: var(--accent-color); }
-    button.secondary { background-color: #7f8c8d; }
-    button.admin-btn { background-color: #d35400; }
-    button:disabled { background-color: #bdc3c7; cursor: not-allowed; }
-
-    .reaction-section {
-      background-color: #fafbfc;
-      border: 1px solid #e1e8ed;
-      border-radius: 12px;
-      padding: 16px;
-      margin-top: 16px;
-    }
-
-    .reaction-subtitle { font-size: 0.85rem; color: #666; text-align: center; margin-bottom: 12px; }
-
-    .reaction-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      justify-content: center;
-      margin-bottom: 14px;
-    }
-
-    .chip {
-      background-color: #ffffff;
-      border: 1px solid #d1d8e0;
-      color: #4a5568;
-      padding: 8px 14px;
-      border-radius: 20px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      cursor: pointer;
-      user-select: none;
-      transition: all 0.2s ease;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-
-    .chip.selected {
-      background-color: #2c3e50;
-      color: #ffffff;
-      border-color: #2c3e50;
-      box-shadow: 0 2px 6px rgba(44, 62, 80, 0.25);
-      transform: translateY(-1px);
-    }
-
-    .chip.disabled { opacity: 0.5; cursor: not-allowed; }
-
-    .reaction-gallery {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin: 10px 0 14px 0;
-      padding: 8px 12px;
-      background-color: #f8fafc;
-      border-radius: 8px;
-      border: 1px solid #e2e8f0;
-    }
-    
-    .reaction-gallery-title {
-      font-size: 0.75rem;
-      color: #64748b;
-      width: 100%;
-      margin-bottom: 2px;
-      font-weight: bold;
-    }
-    
-    .reaction-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 0.8rem;
-      padding: 2px 8px;
-      background-color: #ffffff;
-      border: 1px solid #cbd5e1;
-      border-radius: 12px;
-      color: #334155;
-    }
-    
-    .reaction-count {
-      font-weight: bold;
-      color: #2563eb;
-    }
-    
-    .reaction-submit-btn {
-      background-color: #34495e;
-      color: #fff;
-      font-size: 0.9rem;
-      padding: 10px;
-      border-radius: 8px;
-    }
-
-    .reaction-submit-btn:disabled { background-color: #cbd5e0; color: #a0aec0; }
-
-    .modal-overlay {
-      display: none;
-      position: fixed;
-      top: 0; left: 0; width: 100%; height: 100%;
-      background: rgba(0, 0, 0, 0.6);
-      z-index: 1000;
-      justify-content: center;
-      align-items: center;
-    }
-
-    .modal-overlay.active { display: flex; }
-
-    .modal-card {
-      background: #ffffff;
-      width: 85%;
-      max-width: 400px;
-      border-radius: 12px;
-      padding: 24px;
-      text-align: center;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
-    }
-
-    .modal-title { font-size: 1.1rem; font-weight: bold; margin-bottom: 12px; color: var(--primary-color); }
-    .modal-body { font-size: 0.95rem; color: #444; margin-bottom: 20px; line-height: 1.5; }
-    .modal-buttons { display: flex; gap: 10px; }
-    .modal-buttons button { flex: 1; }
-    .btn-cancel { background-color: #e0e0e0; color: #333; }
-
-    #processing-overlay { z-index: 2000; }
-    .spinner-container { display: flex; flex-direction: column; align-items: center; color: white; }
-    .spinner {
-      width: 48px; height: 48px;
-      border: 5px solid rgba(255, 255, 255, 0.3);
-      border-top-color: #ffffff;
-      border-radius: 50%;
-      animation: spin 1s linear infinite;
-      margin-bottom: 16px;
-    }
-    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
-
-    .footer {
-      margin-top: 32px;
-      padding-top: 16px;
-      border-top: 1px solid var(--border-color);
-      text-align: center;
-      font-size: 0.8rem;
-      color: #888;
-    }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--wine); }
+    .latin { font-family: 'Cormorant Garamond', serif; font-style: italic; color: var(--gold-text); }
+    .wrap { max-width: 480px; margin: 0 auto; padding: 0 20px 110px; }
+    .muted { color: var(--muted); }
+    .small { font-size: 14px; }
+    .tiny { font-size: 12px; }
+    .center { text-align: center; }
+    .hidden { display: none !important; }
+
+    /* ===== ヘッダー ===== */
+    .header { padding: 26px 0 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+    .header .title { font-size: 22px; font-weight: 700; letter-spacing: 0.06em; }
+    .season { margin-top: 8px; width: 100%; display: flex; align-items: center; justify-content: space-between; border: 1px solid #C9AE7C; border-radius: 999px; padding: 2px 4px; background: var(--card); }
+    .season button { width: 44px; height: 44px; border: none; background: none; color: var(--gold-text); font-size: 20px; }
+    .season button:disabled { opacity: 0.3; }
+    .season .name { font-weight: 700; letter-spacing: 0.08em; }
+
+    /* ===== 共通パーツ ===== */
+    .section { display: flex; flex-direction: column; gap: 12px; margin-top: 22px; }
+    .section-title { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .section-title h2 { margin: 0; font-size: 19px; letter-spacing: 0.1em; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; }
+    .badge { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 9px; border-radius: 999px; line-height: 1.6; white-space: nowrap; }
+    .b-open { border: 1px solid #4E7A62; color: var(--ok); }
+    .b-closed { border: 1px solid #A0968A; color: #5E554C; }
+    .b-upcoming { border: 1px solid #8C7FB0; color: #4B3F7A; }
+    .b-mine { background: var(--green); color: var(--gold); }
+    .b-stamp { background: var(--wine); color: var(--on-dark); }
+    .b-alert { border: 1px solid var(--wine); color: var(--wine); }
+    .b-free { border: 1px solid var(--gold-dark); color: #7A5C22; }
+    .b-missed { border: 1px dashed #8A7A62; color: #5E554C; }
+    .btn { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 0 18px; border-radius: 999px; border: none; font-weight: 700; text-decoration: none; width: 100%; }
+    .btn-gold { background: var(--gold); color: #1E2A24; box-shadow: inset 0 0 0 3px var(--gold), inset 0 0 0 4px var(--gold-text); }
+    .btn-green { background: var(--green); color: var(--gold); box-shadow: inset 0 0 0 3px var(--green), inset 0 0 0 4px var(--gold-dark); }
+    .btn-line { background: transparent; border: 1px solid var(--gold-dark); color: #5A4520; }
+    .btn-danger { background: transparent; border: 1px solid #C79AA2; color: var(--wine); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-slim { min-height: 36px; font-size: 14px; }
+    .link-btn { background: none; border: none; color: var(--on-dark-muted); text-decoration: underline; font-size: 14px; padding: 6px; }
+    .ornament { display: block; margin: 0 auto; }
+    input[type=text], textarea, select { width: 100%; font-size: 16px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: #FFFDF8; color: var(--ink); }
+    textarea { min-height: 84px; resize: vertical; }
+    label.field { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+
+    /* ===== 今やること ===== */
+    .today { position: relative; background: var(--green); color: var(--on-dark); border-radius: 22px; padding: 26px 22px 20px; display: flex; flex-direction: column; gap: 14px; box-shadow: inset 0 0 0 6px var(--green), inset 0 0 0 7px var(--gold-dark); margin-top: 6px; }
+    .today .corner { position: absolute; top: 10px; }
+    .today .label { text-align: center; font-size: 13px; letter-spacing: 0.2em; color: var(--gold); }
+    .today .main { text-align: center; font-size: 22px; font-weight: 700; line-height: 1.45; }
+    .today .sub { text-align: center; font-size: 14px; color: var(--on-dark-muted); }
+    .steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
+    .steps li { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #A9B8AE; }
+    .steps li i { height: 3px; border-radius: 2px; background: var(--green-line); }
+    .steps li.done { color: var(--gold); } .steps li.done i { background: var(--gold); }
+    .steps li.now { color: var(--on-dark); font-weight: 700; } .steps li.now i { background: var(--on-dark); }
+    .infobox { background: var(--green2); border: 1px solid var(--green-line); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+    .infobox .h { font-size: 14px; font-weight: 700; color: var(--gold); }
+    .infobox ul { margin: 0; padding-left: 18px; line-height: 1.8; }
+    .tasks { padding: 4px 16px; margin-top: 14px; }
+    .tasks .h { font-size: 13px; color: var(--muted); padding: 8px 0 4px; letter-spacing: 0.1em; }
+    .task { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 52px; border: none; border-top: 1px solid var(--line-soft); background: none; width: 100%; text-align: left; font-size: 15px; padding: 0; }
+    .task span:last-child { color: var(--gold-text); }
+
+    /* ===== 獲得したスタンプ（ホーム） ===== */
+    .mystamps { padding: 16px 18px; margin-top: 14px; display: flex; flex-direction: column; gap: 14px; }
+    .seal { border-radius: 50%; background: var(--green); display: flex; align-items: center; justify-content: center; color: var(--gold); font-weight: 700; flex-shrink: 0; }
+    .seal-sm { width: 48px; height: 48px; font-size: 18px; box-shadow: inset 0 0 0 3px var(--green), inset 0 0 0 4px var(--gold); }
+    .seals { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+
+    /* ===== 上映一覧 ===== */
+    .tile { display: flex; gap: 14px; align-items: center; padding: 12px; width: 100%; text-align: left; }
+    .tile .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .tile .badges { display: flex; gap: 6px; flex-wrap: wrap; }
+    .tile .name { font-weight: 700; font-size: 17px; }
+    .door { border-radius: 999px 999px 4px 4px; border: 1px solid var(--gold-dark); padding: 3px; flex-shrink: 0; }
+    .door > div { width: 100%; height: 100%; border-radius: 999px 999px 2px 2px; overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--gold); font-weight: 700; }
+    .door img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+    /* ===== スタンプの小径 ===== */
+    .path-card { background: var(--card); border-radius: 28px; padding: 22px 0 24px; box-shadow: inset 0 0 0 1px var(--gold-dark), inset 0 0 0 5px var(--card), inset 0 0 0 6px #DCC9A3; display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 6px; }
+    .path { position: relative; width: 300px; margin-top: 8px; }
+    .stop { position: absolute; width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; }
+    .stop .seal { width: 60px; height: 60px; font-size: 22px; box-shadow: inset 0 0 0 3px var(--green), inset 0 0 0 4px var(--gold), inset 0 0 0 7px var(--green), inset 0 0 0 8px var(--gold), 0 4px 10px rgba(43,35,30,0.2); }
+    .stop .now { width: 60px; height: 60px; border-radius: 50%; background: var(--wine-soft); border: 2px solid var(--wine); color: var(--wine); font-size: 20px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 6px rgba(122,46,59,0.12); }
+    .stop .future { width: 60px; height: 60px; border-radius: 50%; background: var(--card); border: 1.5px dashed #B9A27A; color: var(--muted); font-size: 18px; display: flex; align-items: center; justify-content: center; }
+    .stop .closed { width: 48px; height: 62px; border-radius: 24px 24px 3px 3px; background: #E5D8BF; border: 1.5px solid #A0907A; display: flex; align-items: center; justify-content: flex-end; padding-right: 8px; }
+    .stop .closed i { width: 5px; height: 5px; border-radius: 50%; background: #8A7A62; }
+    .stop-label { position: absolute; width: 190px; }
+    .stop-label .t { font-size: 15px; font-weight: 700; line-height: 1.4; }
+    .stop-label .s { font-size: 12px; color: var(--muted); }
+    .here { position: absolute; padding: 1px 10px; border-radius: 999px; background: var(--wine); color: var(--on-dark); font-size: 12px; font-weight: 700; }
+    .goal { position: absolute; width: 72px; height: 92px; border-radius: 36px 36px 4px 4px; border: 1px solid var(--gold-dark); padding: 4px; background: var(--card); }
+    .goal > div { width: 100%; height: 100%; border-radius: 32px 32px 2px 2px; background: var(--wine); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--on-dark); }
+    .goal.gold > div { background: var(--gold); color: var(--wine); }
+    .start { position: absolute; width: 46px; height: 62px; border-radius: 23px 23px 3px 3px; background: var(--green); box-shadow: inset 0 0 0 3px var(--green), inset 0 0 0 4px var(--gold); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; color: var(--gold); font-size: 12px; }
+
+    /* ===== 詳細シート ===== */
+    .overlay { position: fixed; inset: 0; background: rgba(20,28,24,0.55); z-index: 100; display: flex; align-items: flex-end; justify-content: center; }
+    .sheet { width: 100%; max-width: 480px; max-height: 92vh; overflow-y: auto; background: var(--paper); border-radius: 28px 28px 0 0; padding: 10px 20px 40px; box-shadow: inset 0 0 0 6px var(--paper), inset 0 0 0 7px #C9AE7C; -webkit-overflow-scrolling: touch; }
+    .sheet-top { position: sticky; top: -10px; display: flex; justify-content: center; padding: 8px 0; background: var(--paper); z-index: 2; }
+    .sheet-top .grip { width: 40px; height: 4px; border-radius: 2px; background: #C9AE7C; }
+    .sheet-top .close { position: absolute; right: -6px; top: 0; width: 44px; height: 44px; border: none; background: none; font-size: 22px; color: var(--muted); }
+    .sheet-body { display: flex; flex-direction: column; gap: 24px; }
+    .date-row { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--card); width: 100%; text-align: left; }
+    .date-row.mine { box-shadow: inset 0 0 0 1px var(--gold-dark), inset 0 0 0 4px var(--card), inset 0 0 0 5px #DCC9A3; border-color: transparent; }
+    .date-row .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip { font-size: 13px; padding: 1px 10px; border-radius: 999px; border: 1px solid var(--line); background: #F6EEDF; }
+    .quiz { position: relative; background: var(--green); color: var(--on-dark); border-radius: 20px; padding: 22px 20px 20px; display: flex; flex-direction: column; gap: 10px; box-shadow: inset 0 0 0 6px var(--green), inset 0 0 0 7px var(--gold-dark); }
+    .quiz input { background: #F6EEDF; border-color: #8A7A55; }
+    .bar { display: grid; grid-template-columns: 76px 1fr 26px; gap: 10px; align-items: center; font-size: 14px; }
+    .bar .track { height: 10px; border-radius: 5px; background: #E5D8BF; overflow: hidden; }
+    .bar .fill { height: 10px; border-radius: 5px; }
+    .bar b { text-align: right; }
+    .feel { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 14px; }
+    .feel.on { background: var(--wine); border-color: var(--wine); color: var(--on-dark); }
+
+    /* ===== 管理 ===== */
+    .seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--line-soft); border-radius: 12px; padding: 4px; gap: 4px; }
+    .seg button { height: 40px; border: none; border-radius: 9px; background: transparent; font-size: 14px; color: #4A4038; }
+    .seg button.on { background: var(--card); font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,0.12); color: var(--ink); }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); text-align: center; }
+    .stats b { display: block; font-size: 22px; }
+    .list-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line-soft); min-height: 52px; }
+    .list-row:first-child { border-top: none; }
+    .pill { min-width: 96px; height: 36px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+    .pill.paid { background: var(--ok); border: 1px solid var(--ok); color: var(--on-dark); }
+    .pill.unpaid { background: var(--wine-soft); border: 1px solid #C79AA2; color: var(--wine); }
+    .evchips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .evchip { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 14px; }
+    .evchip.on { background: var(--green); border-color: var(--green); color: var(--gold); font-weight: 700; }
+    details.card > summary { padding: 14px 16px; font-weight: 700; cursor: pointer; list-style: none; }
+    details.card > div { padding: 0 16px 16px; }
+
+    /* ===== タブバー・トースト・モーダル・読み込み ===== */
+    .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; background: var(--card); border-top: 1px solid #C9AE7C; box-shadow: 0 -3px 0 -2px #C9AE7C; display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); }
+    .tabbar .inner { width: 100%; max-width: 480px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; }
+    .tabbar button { height: 64px; border: none; background: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12px; color: var(--muted); position: relative; }
+    .tabbar button.on { color: var(--wine); font-weight: 700; }
+    .tabbar .dot { position: absolute; top: 10px; right: calc(50% - 18px); width: 8px; height: 8px; border-radius: 50%; background: var(--wine); }
+    .toast { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 300; max-width: 440px; width: calc(100% - 40px); background: var(--green); color: var(--on-dark); border-radius: 999px; padding: 12px 20px; display: flex; align-items: center; gap: 10px; box-shadow: 0 10px 26px rgba(0,0,0,0.3), inset 0 0 0 1px var(--gold-dark); font-size: 15px; transition: opacity .25s, transform .25s; }
+    .toast.err { background: var(--wine); border-radius: 18px; }
+    .toast.off { opacity: 0; transform: translate(-50%, 12px); pointer-events: none; }
+    .modal-bg { position: fixed; inset: 0; z-index: 200; background: rgba(20,28,24,0.55); display: flex; align-items: center; justify-content: center; padding: 20px; }
+    .modal { width: 100%; max-width: 380px; background: var(--card); border-radius: 22px; padding: 24px 20px 18px; box-shadow: inset 0 0 0 1px var(--gold-dark), inset 0 0 0 4px var(--card), inset 0 0 0 5px #DCC9A3; display: flex; flex-direction: column; gap: 14px; text-align: center; }
+    .modal .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .busy { position: fixed; inset: 0; z-index: 400; background: rgba(241,232,216,0.6); display: flex; align-items: center; justify-content: center; }
+    .spinner { width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--gold-dark); animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    /* スタンプを押した瞬間の演出 */
+    @keyframes stampIn { 0% { transform: scale(2.4) rotate(-25deg); opacity: 0; } 60% { transform: scale(0.9) rotate(4deg); opacity: 1; } 100% { transform: scale(1) rotate(-8deg); } }
+    .stamp-in { animation: stampIn .7s cubic-bezier(.2,1.4,.4,1) both; }
+    .boot { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 20px; }
+    .error-box { background: var(--wine-soft); color: var(--wine); border-radius: 14px; padding: 14px 16px; font-size: 14px; }
   </style>
 </head>
 <body>
-
-  <div class="container">
-    <div class="header">
-      <h1>🎬 三鷹シェアハウス上映会</h1>
-      <p>Presented by Kacchan</p>
-      <div id="user-display" class="user-info">ユーザー情報を確認中...</div>
-    </div>
-
-    <div id="content">
-      <div class="loading-container">
-        <div id="status-text" class="status-text">アプリを初期化中...</div>
-        <div class="progress-bar-wrapper">
-          <div id="progress-bar" class="progress-bar"></div>
-        </div>
-        <div id="progress-percent" style="font-size:0.8rem; color:#888;">10%</div>
-        <div id="error-container"></div>
+  <div class="wrap">
+    <header class="header">
+      <div class="latin" style="font-size: 15px; letter-spacing: 0.12em">Mitaka Share House Cinema</div>
+      <div class="title">三鷹シェアハウス上映会</div>
+      <svg class="ornament" width="140" height="14" viewBox="0 0 140 14" fill="none" stroke="#B08A48" stroke-width="1.2" aria-hidden="true"><path d="M2 7C24 7 34 1 52 7S62 12 66 7"/><path d="M138 7C116 7 106 1 88 7S78 12 74 7"/><path d="M70 2L74 7L70 12L66 7Z" fill="#B08A48"/></svg>
+      <div id="user-display" class="tiny muted">ユーザー情報を確認中...</div>
+      <div id="season" class="season hidden">
+        <button id="season-prev" aria-label="前のシーズン">‹</button>
+        <div class="name" id="season-name"></div>
+        <button id="season-next" aria-label="次のシーズン">›</button>
       </div>
-    </div>
-
-    <div class="footer">
-      <span>シェアハウス上映会 スタンプラリー App</span>
-    </div>
+    </header>
+    <main id="view">
+      <div class="boot">
+        <div class="spinner"></div>
+        <div id="boot-text" class="small muted">アプリを準備しています...</div>
+        <div id="boot-error"></div>
+      </div>
+    </main>
   </div>
 
-  <!-- 予約確認モーダル -->
-  <div id="confirm-modal" class="modal-overlay">
-    <div class="modal-card">
-      <div id="modal-title" class="modal-title">予約内容の確認</div>
-      <div id="modal-body-text" class="modal-body"></div>
-      <div class="modal-buttons">
-        <button class="btn-cancel" onclick="closeModal()">やめとく</button>
-        <button id="modal-confirm-btn">確定する</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 全画面処理中ローディング -->
-  <div id="processing-overlay" class="modal-overlay">
-    <div class="spinner-container">
-      <div class="spinner"></div>
-      <div id="processing-message" style="text-align:center; font-weight:bold; line-height:1.5;">
-        処理中...<br><small>（数秒かかります）</small>
-      </div>
-    </div>
-  </div>
+  <nav class="tabbar hidden" id="tabbar" aria-label="メインメニュー"><div class="inner" id="tabbar-inner"></div></nav>
+  <div id="sheet-root"></div>
+  <div id="modal-root"></div>
+  <div id="busy" class="busy hidden"><div class="spinner"></div></div>
+  <div id="toast" class="toast off" role="status"></div>
 
   <script>
     const GAS_URL = "https://script.google.com/macros/s/AKfycbzxmuyRq6yNirwKO41B9y6Ly65v7Lv5fQIgPV_8qG7bpPHRNBJsvPw1VhBCdDIBS80lcA/exec";
-    const LIFF_ID = "2011577734-Ymuphm2J"; 
-
-    let currentUser = { displayName: "ゲスト" };
-    let masterEvents = {};
-    let userBookings = {};
-    let userStamps = [];
-    let allBookings = []; 
-    let allReactions = {};
-    let isAdminMode = false;
-    let showAdminEdit = true;
-    let pendingBookingData = null;
-
-    let availableSeasons = [];
-    let currentSeason = "";
-    let activeTab = "booking";
+    const LIFF_ID = "2011577734-Ymuphm2J";
 
     // ------------------------------------------------------------
     // 【ステータスの意味】（GAS側と共通）
@@ -707,771 +219,757 @@
     //   今後開催 … 予約もスタンプもまだ不可
     //   受付終了 … 予約は締切 / スタンプ・感想は引き続き送れる
     // ------------------------------------------------------------
-    const STATUS_OPEN = "受付中";
-    const STATUS_UPCOMING = "今後開催";
-    const STATUS_CLOSED = "受付終了";
+    const STATUS_OPEN = "受付中", STATUS_UPCOMING = "今後開催", STATUS_CLOSED = "受付終了";
+    const EMOTION_TAGS = ["感動", "ほっこり", "余韻", "発見", "すっきり", "愛おしい", "穏やか", "高揚"];
+    // ポスター画像がないときの代わりの色（イベントIDから自動で決まる）
+    const POSTER_COLORS = ["#3E4F6A", "#4F6A5C", "#6A5442", "#4D6B4A", "#5A5048", "#6B3E48", "#4A5E6E", "#7A6338"];
+    const ORNAMENT = '<svg class="ornament" width="140" height="14" viewBox="0 0 140 14" fill="none" stroke="#B08A48" stroke-width="1.2" aria-hidden="true"><path d="M2 7C24 7 34 1 52 7S62 12 66 7"/><path d="M138 7C116 7 106 1 88 7S78 12 74 7"/><path d="M70 2L74 7L70 12L66 7Z" fill="#B08A48"/></svg>';
+    const CORNER = '<svg width="44" height="44" viewBox="0 0 48 48" fill="none" stroke="#DCC089" stroke-width="1.3" aria-hidden="true"><path d="M4 44V20C4 11 11 4 20 4H44"/><path d="M11 44V24C11 17 17 11 24 11H44" opacity="0.5"/><circle cx="20" cy="20" r="2.6" fill="#DCC089"/></svg>';
+    const STAR = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.6 6.2 6.7.6-5.1 4.4 1.5 6.6L12 16.3 6.3 19.8l1.5-6.6L2.7 8.8l6.7-.6z"/></svg>';
 
-    // 表記ゆれ（「開催終了」など）を吸収して3種類のどれかに揃える
-    function normalizeStatus(raw) {
-      const s = String(raw || "").trim();
-      if (s === "開催終了" || s === STATUS_CLOSED) return STATUS_CLOSED;
-      if (s === STATUS_UPCOMING) return STATUS_UPCOMING;
-      return STATUS_OPEN;
+    let me = { displayName: "ゲスト" };
+    let D = null;                 // サーバーから受け取ったデータ
+    let tab = "home";
+    let season = "";
+    let openSheetId = null;       // 開いている詳細シートのイベントID
+    let adminEventId = null;
+    const picked = {};            // 感想の選択状態 { eventId: Set }
+    let justStamped = null;       // 今押したスタンプ（演出用）
+
+    /* ============================================================
+     * 小さな道具
+     * ============================================================ */
+    function esc(s) {
+      return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
     }
+    function canBook(st) { return st === STATUS_OPEN; }
+    function canStamp(st) { return st !== STATUS_UPCOMING; }
+    function today0() { const n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+    function day0(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+    function sameDay(a, b) { return a && b && day0(a).getTime() === day0(b).getTime(); }
 
-    // 予約できるか（受付中のみ）
-    function canBook(status) { return normalizeStatus(status) === STATUS_OPEN; }
-    // スタンプ・感想を送れるか（今後開催以外）
-    function canStamp(status) { return normalizeStatus(status) !== STATUS_UPCOMING; }
-
-    const EMOTION_TAGS = [
-      "🥹 感動", "☕️ ほっこり", "🪄 余韻", "💡 発見",
-      "🍃 すっきり", "❤️ 愛おしい", "☕️ 穏やか", "✨ 高揚"
-    ];
-
-    const selectedReactions = {};
-    const selectedDatesState = {};
-    
-    function selectDateChip(eventId, dateVal) {
-      selectedDatesState[eventId] = dateVal;
-      const container = document.getElementById(`date-chips-${eventId}`);
-      if (container) {
-        container.querySelectorAll('.date-chip-btn').forEach(btn => {
-          if (btn.getAttribute('data-date') === dateVal) {
-            btn.classList.add('selected');
-          } else {
-            btn.classList.remove('selected');
-          }
-        });
-      }
-    }
-
-    function switchTab(tabName) {
-      activeTab = tabName;
-      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-
-      if (tabName === 'booking') {
-        document.getElementById('tab-booking').classList.add('active');
-        document.getElementById('btn-tab-booking').classList.add('active');
-      } else if (tabName === 'stamps') {
-        document.getElementById('tab-stamps').classList.add('active');
-        document.getElementById('btn-tab-stamps').classList.add('active');
-      }
-      
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function toggleAdminViewMode(enableEdit) {
-      showAdminEdit = enableEdit;
-      renderApp();
-      if (!enableEdit) {
-        switchTab('stamps');
-      }
-    }
-
-    function toggleEmotionTag(eventId, tag, isDisabled) {
-      if (isDisabled) return;
-      if (!selectedReactions[eventId]) selectedReactions[eventId] = new Set();
-      
-      const set = selectedReactions[eventId];
-      if (set.has(tag)) {
-        set.delete(tag);
-      } else {
-        set.add(tag);
-      }
-
-      const container = document.getElementById(`chips-${eventId}`);
-      const btn = document.getElementById(`reaction-btn-${eventId}`);
-      
-      if (container) {
-        container.querySelectorAll('.chip').forEach(chipElem => {
-          if (chipElem.innerText.trim() === tag) {
-            chipElem.classList.toggle('selected', set.has(tag));
-          }
-        });
-      }
-
-      if (btn) {
-        btn.disabled = (set.size === 0);
-      }
-    }
-
-    function escapeHtml(str) {
-      if (typeof str !== 'string') return str || '';
-      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
-    }
-
-    // ★ 修正①：予約した正確な日付（dateStr）からカレンダーURLを正しく生成する関数
-    function buildGoogleCalendarUrl(eventName, dateStr) {
-      if (!dateStr) return "#";
-      
-      const currentYear = new Date().getFullYear();
-      // dateStrから「月」「日」「時」「分」を安全に抽出（例: "10/29(木) 20:00" や "10/29 20:00"）
-      const match = String(dateStr).match(/(\d{1,2})[\/\-](\d{1,2})(?:[^\d]+(\d{1,2}):(\d{2}))?/);
-      
-      let startIso = "";
-      let endIso = "";
-    
-      if (match) {
-        const month = String(match[1]).padStart(2, '0');
-        const day = String(match[2]).padStart(2, '0');
-        const hour = match[3] ? String(match[3]).padStart(2, '0') : "20";
-        const minute = match[4] ? String(match[4]).padStart(2, '0') : "00";
-    
-        startIso = `${currentYear}${month}${day}T${hour}${minute}00`;
-        
-        let endHourNum = parseInt(hour, 10) + 2;
-        const endHour = String(endHourNum % 24).padStart(2, '0');
-        let endDay = day;
-        if (endHourNum >= 24) {
-          endDay = String(parseInt(day, 10) + 1).padStart(2, '0');
-        }
-        endIso = `${currentYear}${month}${endDay}T${endHour}${minute}00`;
-      } else {
-        // 万が一パースできなかった場合の保険（日付が空の場合など）
-        startIso = `${currentYear}0101T200000`;
-        endIso = `${currentYear}0101T220000`;
-      }
-    
-      const title = encodeURIComponent(`🎬 上映会：${eventName}`);
-      const details = encodeURIComponent(`三鷹シェアハウス上映会にお越しください！\n作品: ${eventName}\n日時: ${dateStr}`);
-      const location = encodeURIComponent("シェアプレイス三鷹");
-    
-      return `https://www.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${startIso}/${endIso}&details=${details}&location=${location}`;
-    }
-
-    function openExternalCalendar(url) {
-      if (typeof liff !== 'undefined' && liff.isInClient && liff.isInClient()) {
-        liff.openWindow({ url: url, external: true });
-      } else {
-        window.open(url, '_blank');
-      }
-    }
-
-    function createGalleryHtml(reactions) {
-      if (!reactions || Object.keys(reactions).length === 0) return '';
-      let chipsHtml = '';
-      for (const [reactionText, count] of Object.entries(reactions)) {
-        chipsHtml += `<span class="reaction-chip">${escapeHtml(reactionText)} <span class="reaction-count">${count}</span></span>`;
-      }
-      return `<div class="reaction-gallery"><div class="reaction-gallery-title">💬 みんなの期待・感想</div>${chipsHtml}</div>`;
-    }
-
-    function formatDateWithDay(dateStr) {
-      if (!dateStr) return "";
-      const days = ["日", "月", "火", "水", "木", "金", "土"];
-      let d = new Date(dateStr);
-      if (isNaN(d.getTime())) {
-        const currentYear = new Date().getFullYear();
-        d = new Date(`${currentYear}/${dateStr}`);
-      }
-      if (!isNaN(d.getTime())) {
-        const month = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        const dayName = days[d.getDay()];
-        const timeMatch = String(dateStr).match(/(\d{1,2}:\d{2})/);
-        const timeStr = timeMatch ? ` ${timeMatch[1]}` : "";
-        return `${month}/${day}(${dayName})${timeStr}`;
-      }
-      return dateStr;
-    }
-
-    function formatDateOnly(dateStr) {
-      if (!dateStr) return "";
-      const d = new Date(dateStr);
-      if (!isNaN(d.getTime())) {
-        const month = String(d.getMonth() + 1).padStart(2, '0');
-        const day = String(d.getDate()).padStart(2, '0');
-        return `${month}/${day}`;
-      }
-      const matched = dateStr.match(/(\d{1,2}\/\d{1,2})/);
-      if (matched) return matched[1];
-      return dateStr;
-    }
-
-    function updateProgress(percent, text) {
-      const bar = document.getElementById("progress-bar");
-      const statusText = document.getElementById("status-text");
-      const percentText = document.getElementById("progress-percent");
-      if (bar) bar.style.width = percent + "%";
-      if (statusText) statusText.innerText = text;
-      if (percentText) percentText.innerText = Math.floor(percent) + "%";
-    }
-
-    function showError(message, detail = "") {
-      const container = document.getElementById("error-container");
-      if (!container) return;
-      if (detail === "unauthorized" || message.includes("unauthorized")) {
-        container.innerHTML = `
-          <div class="error-box" style="text-align: center; padding: 20px 16px;">
-            <div style="font-size: 2.5rem; margin-bottom: 8px;">📱</div>
-            <strong style="font-size: 1rem; color: #2c3e50;">スマートフォンでご利用ください</strong><br><br>
-            <span style="font-size: 0.85rem; color: #555; line-height: 1.6;">本アプリはLINEログイン認証が必要です。</span>
-          </div>
-        `;
-        return;
-      }
-      container.innerHTML = `<div class="error-box"><strong>エラーが発生しました:</strong><br>${escapeHtml(message)}</div>`;
-    }
-
-    function showProcessing(message = "処理中...") {
-      document.getElementById("processing-message").innerHTML = message;
-      document.getElementById("processing-overlay").classList.add("active");
-    }
-
-    function hideProcessing() {
-      document.getElementById("processing-overlay").classList.remove("active");
-    }
-
-    window.onload = async function() {
-      const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-      if (!isMobile) {
-        showError("PCからのアクセス", "unauthorized");
-        return;
-      }
-      
-      updateProgress(20, "LINEアカウント認証中...");
-      try {
-        await liff.init({ liffId: LIFF_ID, withLoginOnExternalBrowser: true });
-        if (!liff.isLoggedIn()) { liff.login(); return; }
-        const profile = await liff.getProfile();
-        currentUser.displayName = profile.displayName;
-      } catch (err) {
-        showError("LINEログインの初期化に失敗しました。");
-        return;
-      }
-
-      updateProgress(30, "サーバーへ接続中...");
-      await loadStatus();
-    };
-
-    async function loadStatus() {
-      let currentPercent = 30;
-      const progressTimer = setInterval(() => {
-        if (currentPercent < 85) { currentPercent += 2; updateProgress(currentPercent, "最新データを読み込み中..."); }
-      }, 300);
-
-      try {
-        const idToken = liff.getIDToken();
-        if (!idToken) { clearInterval(progressTimer); showError("認証トークンが取得できませんでした。"); return; }
-        
-        const response = await fetch(GAS_URL, {
-          method: "POST",
-          headers: { "Content-Type": "text/plain" },
-          body: JSON.stringify({ action: "GET_STATUS", idToken: idToken })
-        });
-        
-        clearInterval(progressTimer);
-        if (!response.ok) throw new Error(`HTTPエラー Status: ${response.status}`);
-
-        const data = await response.json();
-        if (!data.ok) throw new Error(data.error || "データ取得失敗");
-
-        updateProgress(95, "画面を作成中...");
-
-        masterEvents = data.events || {};
-        userBookings = data.userBookings || {};
-        userStamps = data.userStamps || [];
-        allBookings = data.allBookings || [];
-        allReactions = data.reactions || {};
-        isAdminMode = !!data.isAdmin;
-
-        const seasonSet = new Set();
-        Object.values(masterEvents).forEach(ev => {
-          if (ev.season && ev.season.trim() !== "") seasonSet.add(ev.season.trim());
-        });
-        availableSeasons = Array.from(seasonSet);
-        if (availableSeasons.length === 0) availableSeasons = ["2026秋"];
-
-        // ★ 修正②：初期シーズン判定（次のシーズンを勝手に選ばず、現在または直近の開催シーズンを自動選択）
-        if (!currentSeason || !availableSeasons.includes(currentSeason)) {
-          const today = new Date().toISOString().split('T')[0];
-          let matchedSeason = null;
-
-          for (const season of availableSeasons) {
-            const seasonEvents = Object.values(masterEvents).filter(ev => (ev.season ? ev.season.trim() : "") === season);
-            let hasFutureOrCurrent = false;
-
-            for (const ev of seasonEvents) {
-              const dates = (ev.dates || []).map(d => {
-                const match = String(d).match(/(\d{4})?[-\/]?(\d{1,2})[-\/](\d{1,2})/);
-                if (match) {
-                  const year = match[1] || new Date().getFullYear();
-                  return `${year}-${String(match[2]).padStart(2, '0')}-${String(match[3]).padStart(2, '0')}`;
-                }
-                return "";
-              }).filter(d => d !== "");
-
-              if (dates.some(d => d >= today)) {
-                hasFutureOrCurrent = true;
-                break;
-              }
-            }
-
-            if (hasFutureOrCurrent) {
-              matchedSeason = season;
-              break;
-            }
-          }
-
-          if (matchedSeason) {
-            currentSeason = matchedSeason;
-          } else {
-            currentSeason = availableSeasons[0]; // マッチしない場合は先頭のシーズンをデフォルトにする
-          }
-        }
-
-        document.getElementById("user-display").innerText = `ログイン: ${currentUser.displayName} 様 ${isAdminMode ? ' (管理者)' : ''}`;
-
-        updateProgress(100, "完了!");
-        setTimeout(() => { renderApp(); }, 300);
-
-      } catch (err) {
-        clearInterval(progressTimer);
-        showError("データの読み込みに失敗しました。", err.message);
-      }
-    }
-
-    function changeSeason(direction) {
-      const idx = availableSeasons.indexOf(currentSeason);
-      if (idx === -1) return;
-      const nextIdx = idx + direction;
-      if (nextIdx >= 0 && nextIdx < availableSeasons.length) {
-        currentSeason = availableSeasons[nextIdx];
-        renderApp();
-      }
-    }
-
-    function getSeasonStampCount(seasonName) {
-      const seasonEventKeys = Object.keys(masterEvents).filter(id => {
-        const ev = masterEvents[id];
-        return ev.season === seasonName && !ev.payPayLinkDiscount;
+    // 日付文字列を Date に（年がない場合は今日に一番近い年を補う → 年末年始のカレンダー不具合を防ぐ）
+    function parseDate(raw) {
+      const s = String(raw || "");
+      let m = s.match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})(?:\D+(\d{1,2}):(\d{2}))?/);
+      if (m) return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
+      m = s.match(/(\d{1,2})\/(\d{1,2})(?:\D+(\d{1,2}):(\d{2}))?/);
+      if (!m) return null;
+      const now = new Date();
+      let best = null;
+      [now.getFullYear() - 1, now.getFullYear(), now.getFullYear() + 1].forEach(y => {
+        const d = new Date(y, +m[1] - 1, +m[2], +(m[3] || 0), +(m[4] || 0));
+        if (!best || Math.abs(d - now) < Math.abs(best - now)) best = d;
       });
-      return seasonEventKeys.filter(id => userStamps.includes(id)).length;
+      return best;
     }
+    function hasTime(raw) { return /\d{1,2}:\d{2}/.test(String(raw || "")); }
+    function fmt(raw, withTime = true) {
+      const d = parseDate(raw);
+      if (!d) return String(raw || "");
+      const w = "日月火水木金土"[d.getDay()];
+      const t = withTime && hasTime(raw) ? ` ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` : "";
+      return `${d.getMonth() + 1}/${d.getDate()}(${w})${t}`;
+    }
+    function dateKey(raw) { const d = parseDate(raw); return d ? `${d.getMonth() + 1}/${d.getDate()}` : String(raw || ""); }
+    function yen(n) { return Number(n || 0).toLocaleString() + "円"; }
+    function initial(name) { return Array.from(String(name || "?").replace(/^[「『\s]+/, ""))[0] || "?"; }
+    function posterColor(id) { let h = 0; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return POSTER_COLORS[h % POSTER_COLORS.length]; }
+    function prepareLines(ev) { return String(ev.prepare || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean); }
 
-    function renderApp() {
-      const container = document.getElementById("content");
-      const validEventKeys = Object.keys(masterEvents).filter(eventId => {
-        const ev = masterEvents[eventId];
-        return eventId && ev && ev.name && ev.name.trim() !== "";
+    function evDates(ev) { return (ev.dates || []).map(parseDate).filter(Boolean).sort((a, b) => a - b); }
+    function firstDate(ev) { return evDates(ev)[0] || null; }
+    function lastDate(ev) { const ds = evDates(ev); return ds[ds.length - 1] || null; }
+    // クイズの回答期間（最初の上映日の当日〜最後の上映日から◯日後）
+    function quizState(ev) {
+      if (!canStamp(ev.status)) return "before";
+      const f = firstDate(ev), l = lastDate(ev);
+      if (!f) return "open";
+      const t = today0();
+      if (t < day0(f)) return "before";
+      const close = day0(l); close.setDate(close.getDate() + (D.quizDeadlineDays || 7));
+      return t > close ? "closed" : "open";
+    }
+    function myBooking(id) { return D.userBookings[id] || null; }
+    function myDate(id) { const b = myBooking(id); const ev = D.events[id]; return (b && parseDate(b.date)) || (ev && firstDate(ev)); }
+    function stampOf(id) { return D.userStamps.find(s => s.eventId === String(id)) || null; }
+    function reacted(id) { return D.userReacted.includes(String(id)); }
+    function members(id) { return D.allBookings.filter(b => String(b.eventId) === String(id)); }
+
+    function seasonsSorted() {
+      const map = {};
+      Object.entries(D.events).forEach(([id, ev]) => {
+        const s = ev.season || "未設定";
+        const f = firstDate(ev);
+        const t = f ? f.getTime() : Infinity;
+        if (!(s in map) || t < map[s]) map[s] = t;
       });
-
-      if (validEventKeys.length === 0) {
-        container.innerHTML = "<p style='text-align:center;'>現在登録されている上映イベントはありません。</p>";
-        return;
+      return Object.keys(map).sort((a, b) => map[a] - map[b]);
+    }
+    function seasonEvents(s) {
+      return Object.keys(D.events)
+        .filter(id => (D.events[id].season || "未設定") === s && D.events[id].name)
+        .sort((a, b) => ((firstDate(D.events[a]) || Infinity) - (firstDate(D.events[b]) || Infinity)));
+    }
+    function pickDefaultSeason() {
+      const list = seasonsSorted();
+      const t = today0();
+      for (const s of list) {
+        if (seasonEvents(s).some(id => { const l = lastDate(D.events[id]); return !l || day0(l) >= t; })) return s;
       }
-
-      const seasonIdx = availableSeasons.indexOf(currentSeason);
-      const seasonSelectorHtml = `
-        <div class="season-selector-wrapper">
-          <button class="season-nav-btn" onclick="changeSeason(-1)" ${seasonIdx <= 0 ? 'disabled' : ''}>◀ 過去</button>
-          <div class="season-title-display">🗓 ${escapeHtml(currentSeason)}</div>
-          <button class="season-nav-btn" onclick="changeSeason(1)" ${seasonIdx >= availableSeasons.length - 1 ? 'disabled' : ''}>次回 ▶</button>
-        </div>
-      `;
-
-      container.innerHTML = `
-        ${seasonSelectorHtml}
-        <div class="tab-nav">
-          <button id="btn-tab-booking" class="tab-btn ${activeTab === 'booking' ? 'active' : ''}" onclick="switchTab('booking')">📅 上映予約・日程</button>
-          <button id="btn-tab-stamps" class="tab-btn ${activeTab === 'stamps' ? 'active' : ''}" onclick="switchTab('stamps')">🎟️ スタンプカード</button>
-        </div>
-        <div id="tab-booking" class="tab-content ${activeTab === 'booking' ? 'active' : ''}"></div>
-        <div id="tab-stamps" class="tab-content ${activeTab === 'stamps' ? 'active' : ''}"></div>
-      `;
-
-      const bookingContainer = document.getElementById("tab-booking");
-      const stampsContainer = document.getElementById("tab-stamps");
-      const seasonEventKeys = validEventKeys.filter(id => masterEvents[id].season === currentSeason);
-
-      // --- 予約タブ ---
-      const activeOrUpcomingTitle = document.createElement("div");
-      activeOrUpcomingTitle.className = "section-header-title";
-      activeOrUpcomingTitle.innerHTML = "📅 受付中／今後開催";
-      bookingContainer.appendChild(activeOrUpcomingTitle);
-
-      const seasonActiveOrUpcomingKeys = seasonEventKeys.filter(eventId => normalizeStatus(masterEvents[eventId].status) !== STATUS_CLOSED);
-      if (seasonActiveOrUpcomingKeys.length === 0) {
-        bookingContainer.insertAdjacentHTML('beforeend', '<p style="font-size:0.85rem; color:#666; margin-left:4px;">このシーズンで受付中のイベントはありません。</p>');
-      } else {
-        seasonActiveOrUpcomingKeys.forEach(eventId => renderBookingCard(eventId, bookingContainer));
-      }
-
-      const endedTitle = document.createElement("div");
-      endedTitle.className = "section-header-title";
-      endedTitle.innerHTML = "🔒 受付終了";
-      bookingContainer.appendChild(endedTitle);
-
-      const seasonEndedKeys = seasonEventKeys.filter(eventId => normalizeStatus(masterEvents[eventId].status) === STATUS_CLOSED);
-      if (seasonEndedKeys.length === 0) {
-        bookingContainer.insertAdjacentHTML('beforeend', '<p style="font-size:0.85rem; color:#666; margin-left:4px;">このシーズンで終了したイベントはありません。</p>');
-      } else {
-        seasonEndedKeys.forEach(eventId => renderBookingCard(eventId, bookingContainer));
-      }
-
-      // --- スタンプカードタブ ---
-      const stampTargetKeys = seasonEventKeys.filter(id => !masterEvents[id].payPayLinkDiscount);
-      const stampedCount = getSeasonStampCount(currentSeason);
-      const totalCount = stampTargetKeys.length || 1;
-      const progressPercent = Math.min(100, Math.floor((stampedCount / totalCount) * 100));
-
-      const has1 = stampedCount >= 1;
-      const has3 = stampedCount >= 3;
-      const has5 = stampedCount >= 5;
-
-      if (isAdminMode) {
-        const toggleModeBtnHtml = showAdminEdit
-          ? `<div style="text-align: right; margin-bottom: 12px;"><a href="#" onclick="toggleAdminViewMode(false); return false;" style="color: #2b6cb0; font-weight: bold; font-size: 0.85rem; text-decoration: underline;">👁️ 通常表示に切替</a></div>`
-          : `<div style="text-align: right; margin-bottom: 12px;"><a href="#" onclick="toggleAdminViewMode(true); return false;" style="color: #d35400; font-weight: bold; font-size: 0.85rem; text-decoration: underline;">⚙️ 管理者編集モードに切替</a></div>`;
-        stampsContainer.insertAdjacentHTML('beforeend', toggleModeBtnHtml);
-      }
-
-      const guideBox = document.createElement("div");
-      guideBox.className = "guide-box";
-      guideBox.innerHTML = `
-        <div style="font-weight: bold; color: #d48806; margin-bottom: 4px;">💡 スタンプ & ステップ特典のルール</div>
-        <ol style="margin: 0; padding-left: 18px; color: #555;">
-          <li>上映会に参加してクイズに正解するとスタンプGET！🎉<br><small>（予約受付が終わった後でも、クイズに答えればスタンプを獲得できます）</small></li>
-          <li><strong>スタンプ 1個</strong> ➔ 簡単な景品（特等席指定など）GET！</li>
-          <li><strong>スタンプ 3個</strong> ➔ 🥤 ドリンク無料特典アンロック！</li>
-          <li><strong>スタンプ 5個</strong> ➔ 🍽️ 食事割引クーポン発行！</li>
-        </ol>
-      `;
-      stampsContainer.appendChild(guideBox);
-
-      const rewardTierHtml = `
-        <div class="reward-tier-box">
-          <div class="reward-tier-title">🎁 ステップ報酬の達成状況（現在 ${stampedCount}個獲得）</div>
-          <div class="reward-item ${has1 ? 'unlocked' : 'locked'}">
-            <span>スタンプ1個：ささやかな景品</span>
-            <span>${has1 ? '✅ 達成！' : '🔒 あと ' + Math.max(0, 1 - stampedCount) + '個'}</span>
-          </div>
-          <div class="reward-item ${has3 ? 'unlocked' : 'locked'}">
-            <span>スタンプ3個：ドリンク無料特典</span>
-            <span>${has3 ? '✅ 達成！' : '🔒 あと ' + Math.max(0, 3 - stampedCount) + '個'}</span>
-          </div>
-          <div class="reward-item ${has5 ? 'unlocked' : 'locked'}">
-            <span>スタンプ5個：食事割引クーポン</span>
-            <span>${has5 ? '✅ 達成！' : '🔒 あと ' + Math.max(0, 5 - stampedCount) + '個'}</span>
-          </div>
-        </div>
-      `;
-      stampsContainer.insertAdjacentHTML('beforeend', rewardTierHtml);
-
-      const stampBoard = document.createElement("div");
-      stampBoard.className = "stamp-board";
-      
-      let gridCellsHtml = "";
-      stampTargetKeys.forEach((eventId, i) => {
-        const event = masterEvents[eventId];
-        const isStamped = userStamps.includes(eventId);
-        const stampIcon = event.stampIcon || '🎬';
-        gridCellsHtml += `
-          <div class="stamp-cell ${isStamped ? 'stamped' : ''}">
-            ${isStamped ? `<div class="stamp-mark">${escapeHtml(stampIcon)}</div>` : `<div class="stamp-empty">${i + 1}</div>`}
-            <div class="stamp-event-name">${escapeHtml(event.name)}</div>
-          </div>
-        `;
-      });
-
-      stampBoard.innerHTML = `
-        <div class="stamp-board-title">✨ ${escapeHtml(currentSeason)} スタンプカード ✨</div>
-        <div class="progress-bar-wrapper"><div class="progress-bar" style="width: ${progressPercent}%;"></div></div>
-        <div style="text-align:right; font-size:0.75rem; color:#666; margin-bottom:12px;">獲得数: ${stampedCount}個</div>
-        <div class="stamp-grid">${gridCellsHtml}</div>
-      `;
-      stampsContainer.appendChild(stampBoard);
-
-      seasonEventKeys.forEach(eventId => {
-        const event = masterEvents[eventId];
-        const isStamped = userStamps.includes(eventId);
-        const status = normalizeStatus(event.status);
-        const stampIcon = event.stampIcon || '🎬';
-        const stampCard = document.createElement("div");
-        // ★修正：スタンプカードは「今後開催」のときだけグレーアウト（受付終了後もスタンプは取れるため）
-        stampCard.className = `card ${!canStamp(status) ? 'disabled-card' : ''}`;
-        
-        let badgeClass = 'not-got', badgeText = '📌 未出席 / スタンプ未獲得';
-        if (isStamped) { badgeClass = 'got'; badgeText = `✅ スタンプ獲得済み ${stampIcon}`; }
-        else if (status === STATUS_UPCOMING) { badgeClass = 'upcoming'; badgeText = '⏳ 今後開催'; }
-        else if (status === STATUS_CLOSED) { badgeClass = 'not-got'; badgeText = '📌 予約受付終了 / スタンプはまだ獲得できます'; }
-
-        const posterUrl = event.imageUrl || 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=600&q=80';
-        const catchphrase = event.catchphrase ? escapeHtml(event.catchphrase) : '魅惑のフィルム体験をお楽しみください。';
-        const price = Number(event.price) || 0;
-
-        let stampHtml = `
-          <div class="poster-box"><img src="${escapeHtml(posterUrl)}" class="poster-img" alt="ポスター"></div>
-          <div class="card-title">${escapeHtml(event.name)} ${escapeHtml(stampIcon)}</div>
-          <div style="margin-bottom:6px;"><span class="price-tag">${price > 0 ? `💰 参加費: ${price.toLocaleString()}円` : '🎁 参加費無料'}</span></div>
-          <div class="catchphrase-box">💬 「${catchphrase}」</div>
-          <span class="stamp-badge ${badgeClass}">${badgeText}</span>
-        `;
-
-        // ★修正：以前は「受付中」のときしか回答欄が出ず、受付終了後にスタンプが取れなかった
-        //        → 「今後開催」以外なら回答欄を表示
-        if (!isStamped && canStamp(status)) {
-          stampHtml += `
-            <div class="section-box">
-              <div class="section-title">💡 当日クイズ（正解でスタンプGET）</div>
-              <p style="font-size: 0.9rem; margin-bottom: 8px;"><strong>問題:</strong> ${escapeHtml(event.question || 'クイズ未設定')}</p>
-              <input type="text" id="answer-input-${eventId}" placeholder="回答を入力">
-              <button onclick="submitAnswer('${eventId}')" class="secondary">回答してスタンプを押す</button>
-            </div>
-          `;
-        }
-
-        if (isAdminMode && showAdminEdit) {
-          const statusOptions = [STATUS_OPEN, STATUS_UPCOMING, STATUS_CLOSED]
-            .map(s => `<option value="${s}" ${status === s ? 'selected' : ''}>${s}</option>`).join('');
-          stampHtml += `
-            <div class="admin-box">
-              <div class="section-title" style="color: #d35400;">⚙ 管理者設定：マスター編集</div>
-              <label>イベント名:</label><input type="text" id="edit-name-${eventId}" value="${escapeHtml(event.name)}">
-              <label>ステータス:</label>
-              <select id="edit-status-${eventId}">${statusOptions}</select>
-              <small style="display:block; color:#888; margin-bottom:8px;">受付中＝予約OK ／ 今後開催＝予約・スタンプ不可 ／ 受付終了＝予約締切（スタンプ・感想はOK）</small>
-              <label>キャッチコピー:</label><input type="text" id="edit-catchphrase-${eventId}" value="${escapeHtml(event.catchphrase || '')}">
-              <label>当日クイズの問題:</label><input type="text" id="edit-question-${eventId}" value="${escapeHtml(event.question || '')}">
-              <label>当日クイズの正解:</label><input type="text" id="edit-answer-${eventId}" value="" placeholder="変更するときだけ入力（空欄なら現在の正解のまま）">
-              <label>該当シーズン:</label><input type="text" id="edit-season-${eventId}" value="${escapeHtml(event.season || '')}">
-              <label>参加費:</label><input type="text" id="edit-price-${eventId}" value="${escapeHtml(event.price || '0')}">
-              <label>候補日程①:</label><input type="text" id="edit-date1-${eventId}" value="${escapeHtml(event.dates[0] || '')}">
-              <label>候補日程②:</label><input type="text" id="edit-date2-${eventId}" value="${escapeHtml(event.dates[1] || '')}">
-              <label>候補日程③:</label><input type="text" id="edit-date3-${eventId}" value="${escapeHtml(event.dates[2] || '')}">
-              <button onclick="saveEventMaster('${eventId}')" class="admin-btn" style="margin-top:10px;">更新内容を保存</button>
-            </div>
-          `;
-        }
-
-        if (!selectedReactions[eventId]) selectedReactions[eventId] = new Set();
-        // ★修正：感想は上映後に送るものなので、受付終了後も送れるように（今後開催のみ不可）
-        const isReactionDisabled = !canStamp(status);
-        stampHtml += `
-          <div class="reaction-section">
-            <div class="section-title" style="text-align:center;">✨ 心の動きを記録</div>
-            <div class="reaction-chips" id="chips-${eventId}">
-              ${EMOTION_TAGS.map(tag => `<div class="chip ${selectedReactions[eventId].has(tag) ? 'selected' : ''}" onclick="toggleEmotionTag('${eventId}', '${escapeHtml(tag)}',${isReactionDisabled})">${escapeHtml(tag)}</div>`).join('')}
-            </div>
-            <button id="reaction-btn-${eventId}" class="reaction-submit-btn" onclick="sendMultipleReactions('${eventId}')" ${isReactionDisabled || selectedReactions[eventId].size === 0 ? 'disabled' : ''}>送信する</button>
-          </div>
-        `;
-        stampCard.innerHTML = stampHtml;
-        stampsContainer.appendChild(stampCard);
-      });
+      return list[list.length - 1] || "";
     }
 
-    function renderBookingCard(eventId, container) {
-      const event = masterEvents[eventId];
-      const bookedDateRaw = userBookings[eventId];
-      const formattedDateOnly = formatDateWithDay(bookedDateRaw);
-      const status = normalizeStatus(event.status);
-      const stampIcon = event.stampIcon || '🎬';
-      const isDisabled = !canBook(status); // 予約は「受付中」のときだけ可能
-      const price = Number(event.price) || 0;
-      
-      const stampedCount = getSeasonStampCount(event.season);
-      const isRewardUnlocked = stampedCount >= 3;
-
-      const eventBookings = allBookings.filter(b => String(b.eventId) === String(eventId));
-      let dateRowsHtml = '';
-      if (event.dates && event.dates.length > 0) {
-        dateRowsHtml = event.dates.map((dateStr, idx) => {
-          const displayDateStr = formatDateWithDay(dateStr);
-          const formattedDate = formatDateOnly(dateStr);
-          const members = eventBookings.filter(b => formatDateOnly(b.selectedDate) === formattedDate).map(b => b.displayName);
-          const count = members.length;
-          const accordionId = `acc-${eventId}-${idx}`;
-          const buttonHtml = (status === STATUS_OPEN && count > 0) ? `<button class="member-toggle-btn" onclick="toggleAccordion('${accordionId}')">👥 参加者 (${count}人) <span id="arrow-${accordionId}">▾</span></button>` : `<span class="member-toggle-btn empty">👤 参加者なし</span>`;
-          const memberTagsHtml = members.map(m => `<span class="member-tag">👤 ${escapeHtml(m)}</span>`).join('');
-          return `
-            <div class="date-row-item">
-              <div class="date-row-header"><span>🗓 <strong>${escapeHtml(displayDateStr)}</strong></span>${buttonHtml}</div>
-              ${count > 0 ? `<div id="${accordionId}" class="members-accordion"><div class="members-tags">${memberTagsHtml}</div></div>` : ''}
-            </div>
-          `;
-        }).join('');
-      }
-
-      let couponCheckHtml = '';
-      if (isRewardUnlocked && !isDisabled) {
-        couponCheckHtml = `
-          <div class="coupon-check-box">
-            <input type="checkbox" id="coupon-checkbox-${eventId}">
-            <label for="coupon-checkbox-${eventId}" style="margin:0; cursor:pointer;">
-              🎟️ シルバー特典（ドリンク無料/割引）を適用する
-            </label>
-          </div>
-        `;
-      }
-
-      let actionButtonsHtml = '';
-      if (!isDisabled) {
-        if (bookedDateRaw) {
-          const calUrl = buildGoogleCalendarUrl(event.name, bookedDateRaw);
-          actionButtonsHtml = `
-            <div style="margin-bottom: 8px;"><button type="button" onclick="openExternalCalendar('${escapeHtml(calUrl)}')" style="background-color: #4285F4; color: white;">📅 Googleカレンダーに追加</button></div>
-            <div class="btn-group">
-              <button id="booking-btn-${eventId}" onclick="confirmBookingPrompt('${eventId}')" style="flex:2;">日程を変更</button>
-              <button class="btn-danger" onclick="triggerDirectCancel('${eventId}')" style="flex:1;">予約取消</button>
-            </div>
-          `;
-        } else {
-          actionButtonsHtml = `<button id="booking-btn-${eventId}" onclick="confirmBookingPrompt('${eventId}')">この日程で予約する</button>`;
-        }
-      } else {
-        actionButtonsHtml = `<button disabled style="background-color: #cbd5e0;">${status === STATUS_UPCOMING ? '予約受付前' : '受付終了'}</button>`;
-      }
-
-      const bookingCard = document.createElement("div");
-      bookingCard.className = `card ${isDisabled ? 'disabled-card' : ''}`;
-      bookingCard.innerHTML = `
-        <div class="poster-box"><img src="${escapeHtml(event.imageUrl || '')}" class="poster-img" alt="ポスター"></div>
-        <div class="card-title">${escapeHtml(event.name)} ${escapeHtml(stampIcon)}</div>
-        <div style="margin-bottom:6px;"><span class="price-tag">${price > 0 ? `💰 参加費: ${price.toLocaleString()}円` : '🎁 参加費無料'}</span></div>
-        <div class="catchphrase-box">💬 「${escapeHtml(event.catchphrase || '')}」</div>
-        <div class="section-box">
-          <div class="section-title">📅 参加日程</div>
-          <div class="booking-status">${bookedDateRaw ? `予約状況: <strong>${escapeHtml(formattedDateOnly)}</strong>` : '予約状況: 未予約'}</div>
-          <div class="all-dates-box">${dateRowsHtml}</div>
-          <label style="margin-bottom: 6px;">📅 参加日程選択:</label>
-          <div class="date-chips-container" id="date-chips-${eventId}">
-            ${event.dates ? event.dates.map(d => {
-              const isSelected = (bookedDateRaw && bookedDateRaw === d) || (selectedDatesState[eventId] === d);
-              if (isSelected && !selectedDatesState[eventId]) selectedDatesState[eventId] = d;
-              return `<button type="button" class="date-chip-btn ${isSelected ? 'selected' : ''}" data-date="${escapeHtml(d)}" onclick="selectDateChip('${eventId}', '${escapeHtml(d)}')">${escapeHtml(formatDateWithDay(d))}</button>`;
-            }).join('') : ''}
-            ${bookedDateRaw && !isDisabled ? `<button type="button" class="date-chip-btn cancel-chip" data-date="CANCEL" onclick="selectDateChip('${eventId}', 'CANCEL')">🚫 取消</button>` : ''}
-          </div>
-          ${couponCheckHtml}
-          ${actionButtonsHtml}
-        </div>
-      `;
-      container.appendChild(bookingCard);
+    function doorHtml(id, w, h) {
+      const ev = D.events[id];
+      const inner = ev.imageUrl
+        ? `<img src="${esc(ev.imageUrl)}" alt="">`
+        : `<span style="font-size:${Math.round(w / 3)}px">${esc(initial(ev.name))}</span>`;
+      return `<div class="door" style="width:${w}px;height:${h}px"><div style="background:${posterColor(id)}">${inner}</div></div>`;
+    }
+    function statusBadge(st) {
+      const cls = st === STATUS_OPEN ? "b-open" : st === STATUS_UPCOMING ? "b-upcoming" : "b-closed";
+      return `<span class="badge ${cls}">${esc(st)}</span>`;
     }
 
-    function toggleAccordion(accId) {
-      const elem = document.getElementById(accId);
-      const arrow = document.getElementById(`arrow-${accId}`);
-      if (elem) {
-        elem.classList.toggle('active');
-        if (arrow) arrow.innerText = elem.classList.contains('active') ? '▴' : '▾';
-      }
-    }
-
-    function triggerDirectCancel(eventId) {
-      pendingBookingData = { eventId, selectedDate: "CANCEL", useCoupon: false };
-      document.getElementById("modal-title").innerText = "予約取消の確認";
-      document.getElementById("modal-body-text").innerHTML = "現在の予約を取り消しますか？";
-      const confirmBtn = document.getElementById("modal-confirm-btn");
-      confirmBtn.innerText = "取消実行";
-      confirmBtn.className = "btn-danger";
-      confirmBtn.onclick = executeCancelBooking;
-      document.getElementById("confirm-modal").classList.add("active");
-    }
-
-    function confirmBookingPrompt(eventId) {
-      const selectedDate = selectedDatesState[eventId] || "";
-      const couponCheckbox = document.getElementById(`coupon-checkbox-${eventId}`);
-      const useCoupon = couponCheckbox ? couponCheckbox.checked : false;
-      
-      if (!selectedDate) { alert("日程のボタンをタップして選択してください。"); return; }
-      if (selectedDate === "CANCEL") { triggerDirectCancel(eventId); return; }
-
-      pendingBookingData = { eventId, selectedDate, useCoupon };
-      document.getElementById("modal-title").innerText = "予約内容の確認";
-      document.getElementById("modal-body-text").innerHTML = `日時：<strong>${escapeHtml(selectedDate)}</strong><br>${useCoupon ? '<span style="color:#d35400;">🎟️ 特典を適用</span><br>' : ''}<br>この日程で確定しますか？`;
-      const confirmBtn = document.getElementById("modal-confirm-btn");
-      confirmBtn.innerText = "確定する";
-      confirmBtn.className = "";
-      confirmBtn.onclick = executeBooking;
-      document.getElementById("confirm-modal").classList.add("active");
-    }
-
-    function closeModal() {
-      document.getElementById("confirm-modal").classList.remove("active");
-      pendingBookingData = null;
-    }
-
-    async function executeBooking() {
-      if (!pendingBookingData) return;
-      const { eventId, selectedDate, useCoupon } = pendingBookingData;
-      closeModal();
-      showProcessing("予約を確定しています...");
-      const res = await sendPost({ action: "BOOKING", eventId, detail: selectedDate, useCoupon });
-      hideProcessing();
-      if (res.ok) { alert("予約完了しました！"); resetToInitialLoading(); await loadStatus(); }
-      else { alert("予約失敗: " + (res.error || "")); }
-    }
-
-    async function executeCancelBooking() {
-      if (!pendingBookingData) return;
-      const { eventId } = pendingBookingData;
-      closeModal();
-      showProcessing("取消中...");
-      const res = await sendPost({ action: "CANCEL_BOOKING", eventId });
-      hideProcessing();
-      if (res.ok) { alert("予約取消しました。"); resetToInitialLoading(); await loadStatus(); }
-      else { alert("取消失敗"); }
-    }
-
-    async function submitAnswer(eventId) {
-      const val = document.getElementById(`answer-input-${eventId}`).value.trim();
-      if (!val) { alert("回答を入力してください。"); return; }
-      showProcessing("判定中...");
-      const res = await sendPost({ action: "CHECK_STAMP", eventId, answer: val });
-      hideProcessing();
-      if (res.ok) { alert(res.already ? "既に獲得済みです" : "🎉 正解！スタンプGET！"); resetToInitialLoading(); await loadStatus(); }
-      // ★修正：以前はどんなエラーでも「不正解」と表示していた → 不正解以外は理由をそのまま表示
-      else if (res.error === "正解が一致しません") { alert("❌ 残念！不正解です。"); }
-      else { alert("⚠️ スタンプを獲得できませんでした\n" + (res.error || "通信エラーが発生しました")); }
-    }
-
-    async function saveEventMaster(eventId) {
-      const name = document.getElementById(`edit-name-${eventId}`).value.trim();
-      const season = document.getElementById(`edit-season-${eventId}`).value.trim();
-      const price = document.getElementById(`edit-price-${eventId}`).value.trim();
-      const date1 = document.getElementById(`edit-date1-${eventId}`).value.trim();
-      const date2 = document.getElementById(`edit-date2-${eventId}`).value.trim();
-      const date3 = document.getElementById(`edit-date3-${eventId}`).value.trim();
-      const status = document.getElementById(`edit-status-${eventId}`).value;
-      const catchphrase = document.getElementById(`edit-catchphrase-${eventId}`).value.trim();
-      const question = document.getElementById(`edit-question-${eventId}`).value.trim();
-      const answer = document.getElementById(`edit-answer-${eventId}`).value.trim(); // 空欄ならGAS側で「変更なし」
-
-      // ※ここで送らない項目（PayPayリンク・画像URL・スタンプアイコン）はGAS側で現状維持されます
-      showProcessing("更新中...");
-      const res = await sendPost({ action: "UPDATE_EVENT_MASTER", eventId, name, status, season, price, date1, date2, date3, catchphrase, question, answer });
-      hideProcessing();
-      if (res.ok) { alert("更新完了！"); resetToInitialLoading(); await loadStatus(); }
-      else { alert("更新エラー: " + (res.error || "")); }
-    }
-
-    async function sendMultipleReactions(eventId) {
-      const set = selectedReactions[eventId];
-      if (!set || set.size === 0) return;
-      showProcessing("送信中...");
-      const res = await sendPost({ action: "REACTION", eventId, reactions: Array.from(set) });
-      hideProcessing();
-      if (res.ok) { alert("送信しました！"); set.clear(); resetToInitialLoading(); await loadStatus(); }
-      else { alert("送信エラー: " + (res.error || "")); }
-    }
-
-    async function sendPost(payload) {
+    /* ============================================================
+     * 通信
+     * ============================================================ */
+    async function api(payload) {
       try {
         payload.idToken = liff.getIDToken();
         const res = await fetch(GAS_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(payload) });
         return await res.json();
       } catch (err) {
-        return { ok: false, error: err.toString() };
+        return { ok: false, error: "通信エラーが発生しました" };
       }
     }
 
-    function resetToInitialLoading() {
-      document.getElementById("content").innerHTML = `<div class="loading-container"><div class="status-text">再読込中...</div></div>`;
+    // silent=true のときは画面を消さずに裏で読み直し、必要な部分だけ書き換える
+    async function load(silent) {
+      const res = await api({ action: "GET_STATUS" });
+      if (!res.ok) {
+        if (silent) { toast(res.error || "読み込みに失敗しました", true); return; }
+        bootError(res.error === "unauthorized" ? "LINEの認証に失敗しました。LINEアプリから開き直してください。" : (res.error || "データの読み込みに失敗しました。"));
+        return;
+      }
+      D = res;
+      D.userStamps = D.userStamps || []; D.userReacted = D.userReacted || []; D.allBookings = D.allBookings || []; D.reactions = D.reactions || {};
+      if (!season || !seasonsSorted().includes(season)) season = pickDefaultSeason();
+      document.getElementById("user-display").textContent = `${me.displayName} さん${D.isAdmin ? "（管理者）" : ""}`;
+      render();
     }
+
+    async function run(payload, okMessage) {
+      busy(true);
+      const res = await api(payload);
+      if (res.ok) await load(true);
+      busy(false);
+      if (res.ok && okMessage) toast(okMessage);
+      if (!res.ok) toast(res.error || "エラーが発生しました", true);
+      return res;
+    }
+
+    /* ============================================================
+     * 表示の土台（トースト・モーダル・読み込み中）
+     * ============================================================ */
+    let toastTimer = null;
+    function toast(msg, isErr) {
+      const el = document.getElementById("toast");
+      el.className = "toast" + (isErr ? " err" : "");
+      el.innerHTML = (isErr ? "" : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#DCC089" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>') + `<span style="white-space:pre-line">${esc(msg)}</span>`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("off"), Math.min(9000, (isErr ? 3500 : 2500) + String(msg).length * 40));
+    }
+    function busy(on) { document.getElementById("busy").classList.toggle("hidden", !on); }
+    function confirmBox(title, body, okLabel, danger) {
+      return new Promise(resolve => {
+        const root = document.getElementById("modal-root");
+        root.innerHTML = `<div class="modal-bg"><div class="modal" role="dialog" aria-modal="true">
+          <div style="font-size:18px;font-weight:700">${esc(title)}</div>
+          <div class="small" style="white-space:pre-line">${body}</div>
+          <div class="row"><button class="btn btn-line" id="m-no">やめておく</button><button class="btn ${danger ? "btn-danger" : "btn-green"}" id="m-ok">${esc(okLabel)}</button></div>
+        </div></div>`;
+        root.querySelector("#m-no").onclick = () => { root.innerHTML = ""; resolve(false); };
+        root.querySelector("#m-ok").onclick = () => { root.innerHTML = ""; resolve(true); };
+      });
+    }
+    function bootError(msg) {
+      document.getElementById("boot-text").textContent = "";
+      document.getElementById("boot-error").innerHTML = `<div class="error-box">${esc(msg)}</div>`;
+      document.querySelector(".boot .spinner")?.remove();
+    }
+
+    /* ============================================================
+     * 画面全体の描画
+     * ============================================================ */
+    function render() {
+      // シーズン切り替え
+      const list = seasonsSorted();
+      const idx = list.indexOf(season);
+      document.getElementById("season").classList.toggle("hidden", tab === "admin" || list.length === 0);
+      document.getElementById("season-name").textContent = `${season} シーズン`;
+      document.getElementById("season-prev").disabled = idx <= 0;
+      document.getElementById("season-next").disabled = idx >= list.length - 1;
+
+      // タブバー
+      const hasStampTask = computeTasks().some(t => t.type === "quiz");
+      const tabs = [
+        ["home", "ホーム", '<path d="M4 21V11a8 8 0 0 1 16 0v10z"/><path d="M9 21v-6a3 3 0 0 1 6 0v6"/>'],
+        ["stamps", "スタンプ", '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5.5"/><path d="M10 12l1.5 1.5 3-3"/>']
+      ];
+      if (D.isAdmin) tabs.push(["admin", "管理", '<path d="M12 3l2.2 4.6 5 .7-3.6 3.5.9 5L12 14.4 7.5 16.8l.9-5L4.8 8.3l5-.7z"/><path d="M8 21h8"/>']);
+      document.getElementById("tabbar").classList.remove("hidden");
+      document.getElementById("tabbar-inner").innerHTML = tabs.map(([k, label, icon]) =>
+        `<button class="${tab === k ? "on" : ""}" data-act="tab" data-tab="${k}">${k === "stamps" && hasStampTask ? '<span class="dot"></span>' : ""}<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>${label}</button>`
+      ).join("");
+
+      const view = document.getElementById("view");
+      view.innerHTML = tab === "home" ? renderHome() : tab === "stamps" ? renderStamps() : renderAdmin();
+      if (openSheetId) renderSheet();
+    }
+
+    /* ============================================================
+     * 今やること（優先順位：当日 → 上映後の未払い → 支払い/参加確認 → クイズ → 感想）
+     * ============================================================ */
+    function computeTasks() {
+      if (!D) return [];
+      const tasks = [];
+      const t = today0();
+      Object.entries(D.userBookings).forEach(([id, b]) => {
+        const ev = D.events[id];
+        if (!ev) return;
+        const d = myDate(id);
+        const price = Number(ev.price) || 0;
+        const stamped = !!stampOf(id);
+        const qs = quizState(ev);
+        const dt = d ? d.getTime() : Infinity;
+        if (d && sameDay(d, t)) {
+          if (!stamped && qs === "open") tasks.push({ p: 1, type: "quiz", id, dt });
+          else if (!reacted(id)) tasks.push({ p: 5, type: "feeling", id, dt });
+          if (price > 0 && !b.isPaid) tasks.push({ p: 2, type: "pay", id, dt });
+        } else if (d && day0(d) < t) {
+          if (price > 0 && !b.isPaid) tasks.push({ p: 2, type: "pay", id, dt });
+          if (!stamped && qs === "open") tasks.push({ p: 4, type: "quiz", id, dt });
+          else if (!reacted(id) && qs !== "closed") tasks.push({ p: 5, type: "feeling", id, dt });
+        } else {
+          if (price > 0 && !b.isPaid) tasks.push({ p: 3, type: "pay", id, dt });
+          else if (price === 0 && !b.confirmed) tasks.push({ p: 3, type: "confirm", id, dt });
+          else tasks.push({ p: 6, type: "next", id, dt });
+        }
+      });
+      tasks.sort((a, b) => a.p - b.p || a.dt - b.dt);
+      return tasks;
+    }
+
+    function renderToday() {
+      const tasks = computeTasks();
+      let main = tasks[0];
+      const others = tasks.slice(1).filter(x => x.type !== "next");
+      if (!main) {
+        const openId = Object.keys(D.events).find(id => D.events[id].status === STATUS_OPEN && !myBooking(id));
+        main = openId ? { type: "open", id: openId } : { type: "none" };
+      }
+
+      const ev = main.id ? D.events[main.id] : null;
+      const step = { pay: 1, confirm: 1, next: 2, quiz: 2, feeling: 3 }[main.type];
+      const stepper = step == null ? "" : `<ol class="steps">${["予約", "参加確認", "当日クイズ", "感想"].map((s, i) =>
+        `<li class="${i < step ? "done" : i === step ? "now" : ""}"><i></i>${s}${i < step ? " ✓" : ""}</li>`).join("")}</ol>`;
+      const b = main.id ? myBooking(main.id) : null;
+      const when = b ? `${fmt(b.date)} に予約済み` : "";
+      const prep = ev ? prepareLines(ev) : [];
+      const prepBox = prep.length ? `<div class="infobox"><div class="h">用意するもの</div><ul>${prep.map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>` : "";
+      const cantGo = main.id && b ? `<button class="link-btn" data-act="sheet" data-id="${esc(main.id)}">行けなくなった場合はこちら</button>` : "";
+
+      let title = "", sub = "", body = "";
+      if (main.type === "pay") {
+        const price = Number(ev.price) || 0;
+        title = `「${esc(ev.name)}」の<br>参加費を支払う`; sub = `${when} ・ ${yen(price)}`;
+        body = `<div class="infobox"><div class="h">お支払いのご案内</div>
+            <div style="display:flex;justify-content:space-between"><span>参加費（PayPay）</span><b>${yen(price)}</b></div>
+            <div class="small" style="color:var(--on-dark-muted)">送金時のメッセージ欄に「LINEのお名前」を入れてください。確認できたらLINEでお知らせします。</div></div>
+          ${prepBox}
+          ${ev.payPayLink ? `<button class="btn btn-gold" data-act="pay" data-id="${esc(main.id)}">PayPayで支払う（${yen(price)}）</button>` : `<div class="small center" style="color:var(--on-dark-muted)">支払いリンクは準備中です</div>`}
+          ${cantGo}`;
+      } else if (main.type === "confirm") {
+        title = `「${esc(ev.name)}」の<br>用意するものを確認`; sub = when;
+        body = `${prepBox || '<div class="infobox"><div class="h">用意するもの</div><div class="small">特に用意するものはありません。手ぶらでどうぞ。</div></div>'}
+          <button class="btn btn-gold" data-act="confirm" data-id="${esc(main.id)}">準備OK・参加します</button>${cantGo}`;
+      } else if (main.type === "quiz") {
+        title = `「${esc(ev.name)}」の<br>クイズに答える`; sub = sameDay(myDate(main.id), today0()) ? "今日は上映日です" : "回答するとスタンプがもらえます";
+        body = `<button class="btn btn-gold" data-act="sheet" data-id="${esc(main.id)}" data-focus="quiz">クイズに答える</button>`;
+      } else if (main.type === "feeling") {
+        title = `「${esc(ev.name)}」の<br>感想を送る`; sub = "みんなの感想も見られます";
+        body = `<button class="btn btn-gold" data-act="sheet" data-id="${esc(main.id)}" data-focus="feel">感想を送る</button>`;
+      } else if (main.type === "next") {
+        const d = myDate(main.id);
+        const days = d ? Math.round((day0(d) - today0()) / 86400000) : null;
+        title = `次の上映<br>「${esc(ev.name)}」`; sub = `${b ? fmt(b.date) : ""}${days != null ? ` ・ あと${days}日` : ""}`;
+        body = `${prepBox}<button class="btn btn-gold" data-act="sheet" data-id="${esc(main.id)}">詳細を見る</button>`;
+      } else if (main.type === "open") {
+        title = "受付中の上映があります"; sub = `「${esc(ev.name)}」ほか`;
+        body = `<button class="btn btn-gold" data-act="sheet" data-id="${esc(main.id)}">上映を見る</button>`;
+      } else {
+        title = "次の上映を<br>お楽しみに"; sub = "新しい上映が決まったらここに表示されます";
+      }
+
+      const otherHtml = others.length ? `<section class="card tasks"><div class="h">ほかにやること</div>${others.map(x => {
+        const n = esc(D.events[x.id].name);
+        const label = { pay: `「${n}」の参加費を支払う`, confirm: `「${n}」（無料）用意するものを確認`, quiz: `「${n}」のクイズに答える`, feeling: `「${n}」の感想を送る` }[x.type];
+        return `<button class="task" data-act="sheet" data-id="${esc(x.id)}" data-focus="${x.type === "quiz" ? "quiz" : x.type === "feeling" ? "feel" : ""}"><span>${label}</span><span>›</span></button>`;
+      }).join("")}</section>` : "";
+
+      return `<section class="today" aria-label="今やること">
+          <span class="corner" style="left:10px">${CORNER}</span><span class="corner" style="right:10px;transform:scaleX(-1)">${CORNER}</span>
+          <div class="center"><div class="latin" style="color:var(--gold)">Now, for you</div><div class="label">今やること</div></div>
+          <div><div class="main">${title}</div>${sub ? `<div class="sub">${sub}</div>` : ""}</div>
+          ${stepper}${body}
+        </section>${otherHtml}`;
+    }
+
+    /* ============================================================
+     * ホーム
+     * ============================================================ */
+    function renderHome() {
+      const ids = seasonEvents(season);
+      const mine = D.userStamps.filter(s => D.events[s.eventId] && (D.events[s.eventId].season || "未設定") === season);
+      const shown = mine.slice(0, 6);
+      const stampsHtml = `<section class="card mystamps" aria-label="獲得したスタンプ">
+          <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="letter-spacing:0.08em">獲得したスタンプ</b><span class="small muted">${esc(season)}</span></div>
+          ${mine.length ? `<div class="seals">${shown.map((s, i) => `<div class="seal seal-sm" style="transform:rotate(${i % 2 ? 7 : -6}deg)">${esc(initial(D.events[s.eventId].name))}</div>`).join("")}${mine.length > 6 ? `<span class="small muted">ほか${mine.length - 6}個</span>` : ""}</div>`
+            : `<div class="small muted">上映会でクイズに答えると、ここにスタンプが並びます。</div>`}
+          <button class="btn btn-line btn-slim" data-act="tab" data-tab="stamps">スタンプの小径を見る ›</button>
+        </section>`;
+
+      const tiles = ids.map(id => {
+        const ev = D.events[id];
+        const b = myBooking(id);
+        const st = stampOf(id);
+        const qs = quizState(ev);
+        const badges = [statusBadge(ev.status)];
+        if (st) badges.push('<span class="badge b-stamp">スタンプ獲得</span>');
+        else if (b && qs === "open" && firstDate(ev) && day0(firstDate(ev)) <= today0()) badges.push('<span class="badge b-alert">クイズ回答できます</span>');
+        else if (b) badges.push('<span class="badge b-mine">予約済み</span>');
+        else if (ev.status !== STATUS_OPEN && lastDate(ev) && day0(lastDate(ev)) < today0()) badges.push('<span class="badge b-missed">見送り</span>');
+        if ((Number(ev.price) || 0) === 0) badges.push('<span class="badge b-free">無料</span>');
+        const f = firstDate(ev);
+        const n = ev.dates.length;
+        const dateText = f ? `${fmt(ev.dates.find(d => parseDate(d) && parseDate(d).getTime() === f.getTime()), false)}${n > 1 ? ` ほか${n - 1}日程` : ""}` : "日程未定";
+        return `<button class="card tile" data-act="sheet" data-id="${esc(id)}">${doorHtml(id, 66, 92)}
+            <div class="info"><div class="badges">${badges.join("")}</div><div class="name">${esc(ev.name)}</div>
+            <div class="small muted">${esc(dateText)} ・ 参加 ${members(id).length}人</div></div></button>`;
+      }).join("");
+
+      return `${renderToday()}${stampsHtml}
+        <section class="section"><div class="section-title"><div class="latin">Programme</div><h2>今シーズンの上映</h2>${ORNAMENT}</div>
+        ${tiles || '<p class="small muted center">このシーズンの上映はまだありません。</p>'}</section>`;
+    }
+
+    /* ============================================================
+     * スタンプの小径（全員共通の地図・上映順）
+     * ============================================================ */
+    function stopState(id) {
+      const ev = D.events[id];
+      const b = myBooking(id);
+      const st = stampOf(id);
+      const f = firstDate(ev), l = lastDate(ev);
+      const t = today0();
+      const qs = quizState(ev);
+      if (st) return { kind: "earned", sub: `${fmtStampDate(st.time, ev)} スタンプ獲得` };
+      if (b) {
+        const d = myDate(id);
+        if (d && day0(d) > t) return { kind: "future", sub: `${fmt(b.date, false)} 上映 ・ 予約済み`, active: true };
+        if (qs === "open") return { kind: "now", sub: "クイズに答えてスタンプ ›", link: true };
+        if (qs === "closed") return { kind: "missed", sub: `${f ? fmt(firstDateRaw(ev), false) + " 上映 ・ " : ""}回答期限切れ` };
+        return { kind: "future", sub: `${fmt(b.date, false)} 上映 ・ 予約済み`, active: true };
+      }
+      const past = l && day0(l) < t;
+      if (past || (ev.status === STATUS_CLOSED && (!l || day0(l) <= t))) {
+        if (qs === "open" && f && day0(f) <= t) return { kind: "future", sub: "当日参加の方はクイズへ ›", link: true };
+        return { kind: "missed", sub: `${f ? fmt(firstDateRaw(ev), false) + " 上映 ・ " : ""}見送り（予約なし）` };
+      }
+      if (ev.status === STATUS_OPEN) return { kind: "future", sub: `${f ? fmt(firstDateRaw(ev), false) + " 上映 ・ " : ""}予約受付中 ›`, link: true };
+      return { kind: "future", sub: `${f ? fmt(firstDateRaw(ev), false) + " 上映予定" : "日程未定"}` };
+    }
+    function firstDateRaw(ev) { const f = firstDate(ev); return ev.dates.find(d => parseDate(d) && parseDate(d).getTime() === f.getTime()) || ""; }
+    function fmtStampDate(time, ev) {
+      if (!time) return "";
+      const d = new Date(time);
+      return `${d.getMonth() + 1}/${d.getDate()}`;
+    }
+
+    function renderStamps() {
+      const ids = seasonEvents(season);
+      if (!ids.length) return '<p class="small muted center" style="margin-top:30px">このシーズンの上映はまだありません。</p>';
+
+      const states = ids.map(id => ({ id, ...stopState(id) }));
+      const earned = states.filter(s => s.kind === "earned").length;
+      const missed = states.filter(s => s.kind === "missed").length;
+      const ahead = states.length - earned - missed;
+      const nowIdx = states.findIndex(s => s.kind === "now" || (s.kind === "future" && s.active)) >= 0
+        ? states.findIndex(s => s.kind === "now" || (s.kind === "future" && s.active))
+        : states.findIndex(s => s.kind === "now" || s.kind === "future");
+      const goldIdx = (() => { let g = -1; states.forEach((s, i) => { if (s.kind === "earned" || s.kind === "missed") g = i; }); return g; })();
+      const complete = earned === states.length;
+
+      // 道の形を計算（停留所は左右交互）
+      const W = 300, LX = 60, RX = 240, Y0 = 130, STEP = 130;
+      const pts = states.map((s, i) => ({ x: i % 2 ? RX : LX, y: Y0 + i * STEP }));
+      const startP = { x: W / 2, y: 70 };
+      const goalY = pts[pts.length - 1].y + 120;
+      const goalP = { x: W / 2, y: goalY };
+      const seg = (a, b) => `C${a.x} ${a.y + 55} ${b.x} ${b.y - 55} ${b.x} ${b.y}`;
+      const all = [startP, ...pts, goalP];
+      let d = `M${startP.x} ${startP.y}`;
+      for (let i = 1; i < all.length; i++) d += seg(all[i - 1], all[i]);
+      let g = `M${startP.x} ${startP.y}`;
+      for (let i = 1; i <= goldIdx + 1; i++) g += seg(all[i - 1], all[i]);
+      const H = goalY + 110;
+
+      const sparkles = pts.map((p, i) => {
+        const x = i % 2 ? 22 : 276, y = p.y - 50;
+        return `<path d="M${x} ${y - 6}l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6z" fill="#DCC089"/>
+                <path d="M${x + (i % 2 ? 10 : -10)} ${y + 50}C${x + (i % 2 ? 2 : -2)} ${y + 30} ${x + (i % 2 ? 12 : -12)} ${y + 14} ${x + (i % 2 ? 24 : -24)} ${y + 10}" stroke="#7E9A78" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+                <circle cx="${x + (i % 2 ? 24 : -24)}" cy="${y + 10}" r="4" fill="${i % 3 ? "#D9A6AE" : "#E7C98A"}"/>`;
+      }).join("");
+
+      const stops = states.map((s, i) => {
+        const p = pts[i];
+        const ev = D.events[s.id];
+        const left = p.x === LX;
+        let icon = "";
+        if (s.kind === "earned") icon = `<div class="seal ${s.id === justStamped ? "stamp-in" : ""}" style="transform:rotate(${i % 2 ? 7 : -8}deg)">${esc(initial(ev.name))}</div>`;
+        else if (s.kind === "missed") icon = `<div class="closed"><i></i></div>`;
+        else if (i === nowIdx) icon = `<div class="now">${i + 1}</div>`;
+        else icon = `<div class="future">${i + 1}</div>`;
+        const labelPos = left ? `left:${LX + 42}px;text-align:left` : `left:${RX - 42 - 190}px;text-align:right`;
+        const subHtml = s.link ? `<button class="tiny" style="background:none;border:none;padding:0;color:var(--wine);font-weight:700;text-decoration:underline" data-act="sheet" data-id="${esc(s.id)}" data-focus="quiz">${esc(s.sub)}</button>` : `<div class="s">${esc(s.sub)}</div>`;
+        return `<div class="stop" style="left:${p.x - 30}px;top:${p.y - 30}px" ${s.kind !== "missed" ? `data-act="sheet" data-id="${esc(s.id)}"` : ""}>${icon}</div>
+          ${i === nowIdx ? `<div class="here" style="left:${p.x - 32}px;top:${p.y + 38}px">いまここ</div>` : ""}
+          <div class="stop-label" style="${labelPos};top:${p.y - 24}px"><div class="t" style="${s.kind === "missed" ? "color:#5E554C" : ""}">${esc(ev.name)}</div>${subHtml}</div>`;
+      }).join("");
+
+      const others = seasonsSorted().filter(s => s !== season).map(s => {
+        const sids = seasonEvents(s);
+        const got = sids.filter(id => stampOf(id)).length;
+        return `<button class="card list-row" style="width:100%;border-radius:16px" data-act="season" data-season="${esc(s)}"><b>${esc(s)}</b><span class="small" style="display:flex;align-items:center;gap:6px;color:var(--gold-dark)">${got === sids.length && sids.length ? STAR : ""}<span style="color:var(--ink)">${got} / ${sids.length}</span></span></button>`;
+      }).join("");
+
+      return `<section class="path-card" aria-label="スタンプの小径">
+          <div class="latin" style="font-size:16px">Le petit chemin du cinéma</div>
+          <div style="font-size:15px;letter-spacing:0.1em">シーズンの上映をめぐる小径</div>
+          <div class="small muted">獲得 <span style="font-size:26px;font-weight:700;color:var(--wine)">${earned}</span> / ${states.length} 作品 ・ 見送り ${missed} ・ この先 ${ahead}</div>
+          <div class="path" style="height:${H}px">
+            <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="none" aria-hidden="true" style="position:absolute;left:0;top:0">
+              <path d="${d}" stroke="#E8DABE" stroke-width="24" stroke-linecap="round"/>
+              ${goldIdx >= 0 ? `<path d="${g}" stroke="#E2C98F" stroke-width="24" stroke-linecap="round"/>` : ""}
+              <path d="${d}" stroke="#B08A48" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 9"/>
+              ${sparkles}
+              <path d="M262 18a13 13 0 1 0 9 22 10 10 0 1 1-9-22z" fill="#E7C98A"/>
+            </svg>
+            <div class="start" style="left:${startP.x - 23}px;top:${startP.y - 66}px"><span class="latin" style="color:var(--gold);font-size:12px">start</span></div>
+            ${stops}
+            <div class="goal ${complete ? "gold" : ""}" style="left:${goalP.x - 36}px;top:${goalP.y - 16}px"><div>${STAR}<span class="latin" style="color:inherit;font-size:14px">Fin</span></div></div>
+          </div>
+          <div class="small muted center" style="padding:0 28px;line-height:1.7">${complete ? "おめでとうございます！全作品をめぐり、金の扉がひらきました。" : "停留所は上映順。取れなかった作品は<br>閉じた扉として道に残ります。<br>全作品をめぐると、扉が金色にひらきます。"}</div>
+        </section>
+        ${others ? `<section class="section"><h2 style="margin:0;font-size:18px;letter-spacing:0.08em">ほかのシーズン</h2>${others}</section>` : ""}`;
+    }
+
+    /* ============================================================
+     * イベント詳細シート
+     * ============================================================ */
+    function openSheet(id, focus) {
+      openSheetId = id;
+      renderSheet(true);
+      if (focus) setTimeout(() => document.getElementById(`sheet-${focus}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 250);
+    }
+    function closeSheet() { openSheetId = null; document.getElementById("sheet-root").innerHTML = ""; document.body.style.overflow = ""; }
+
+    function renderSheet(first) {
+      const id = openSheetId;
+      const ev = D.events[id];
+      if (!ev) { closeSheet(); return; }
+      const root = document.getElementById("sheet-root");
+      const prevScroll = root.querySelector(".sheet")?.scrollTop || 0;
+      const b = myBooking(id);
+      const st = stampOf(id);
+      const price = Number(ev.price) || 0;
+      const qs = quizState(ev);
+      const mem = members(id);
+      const myKey = b ? dateKey(b.date) : null;
+
+      const badges = [statusBadge(ev.status)];
+      if (b) badges.push('<span class="badge b-mine">予約済み</span>');
+      if (st) badges.push('<span class="badge b-stamp">スタンプ獲得</span>');
+      if (price === 0) badges.push('<span class="badge b-free">無料</span>');
+
+      const payLine = price > 0
+        ? `参加費 ${yen(price)}${b ? ` ・ 支払い：<b style="color:${b.isPaid ? "var(--ok)" : "var(--wine)"}">${b.isPaid ? "支払い済み" : "未払い"}</b>` : ""}`
+        : "参加費 無料";
+
+      const dateRows = (ev.dates || []).map(d => {
+        const key = dateKey(d);
+        const ms = mem.filter(m => dateKey(m.selectedDate) === key);
+        const mine = myKey === key;
+        const names = ms.slice(0, 6).map(m => `<span class="chip">${esc(m.displayName)}</span>`).join("") + (ms.length > 6 ? `<span class="tiny muted">ほか${ms.length - 6}人</span>` : "");
+        const clickable = canBook(ev.status) && !mine;
+        return `<${clickable ? "button" : "div"} class="date-row ${mine ? "mine" : ""}" ${clickable ? `data-act="book" data-id="${esc(id)}" data-date="${esc(d)}"` : ""}>
+            <div class="top"><b style="font-size:17px">${esc(fmt(d))}</b>${mine ? '<span class="badge b-mine">あなたの予約</span>' : `<span class="small muted">参加 ${ms.length}人${clickable ? " ・ この日にする ›" : ""}</span>`}</div>
+            ${ms.length ? `<div class="chips">${names}</div>` : ""}
+          </${clickable ? "button" : "div"}>`;
+      }).join("") || '<div class="small muted">日程は未定です。</div>';
+
+      const bookingActions = b ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <button class="btn btn-line btn-slim" data-act="calendar" data-id="${esc(id)}">カレンダーに追加</button>
+          ${canBook(ev.status) ? `<button class="btn btn-danger btn-slim" data-act="cancel" data-id="${esc(id)}">予約を取り消す</button>` : ""}
+        </div>` : "";
+
+      const prep = prepareLines(ev);
+      const confirmHtml = (b && price === 0) ? (b.confirmed
+        ? '<div class="small" style="color:var(--ok);font-weight:700">参加確認済み。当日お待ちしています。</div>'
+        : `<button class="btn btn-green" data-act="confirm" data-id="${esc(id)}">準備OK・参加します</button>`) : "";
+      const payBtn = (b && price > 0 && !b.isPaid && ev.payPayLink) ? `<button class="btn btn-gold" data-act="pay" data-id="${esc(id)}">PayPayで支払う（${yen(price)}）</button><div class="tiny muted">送金時のメッセージ欄に「LINEのお名前」を入れてください。</div>` : "";
+      const prepHtml = (prep.length || confirmHtml || payBtn) ? `<section class="section" style="margin:0"><h2 style="margin:0;font-size:18px;letter-spacing:0.08em">参加確認</h2>
+          ${prep.length ? `<div class="card" style="padding:14px 16px"><b class="small">用意するもの</b><ul style="margin:6px 0 0;padding-left:18px;line-height:1.8">${prep.map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>` : ""}
+          ${payBtn}${confirmHtml}</section>` : "";
+
+      // 当日クイズ（予約していない人にも表示：飛び入り参加の人の記録を残すため）
+      let quizHtml = "";
+      if (st) {
+        quizHtml = "";
+      } else if (canStamp(ev.status) && (b || qs === "open")) {
+        const inner = qs === "open"
+          ? `<p style="margin:0;font-size:15px"><b style="color:var(--gold)">問題：</b>${esc(ev.question || "クイズは準備中です")}</p>
+             <label for="quiz-input" class="small" style="color:var(--on-dark-muted)">回答</label>
+             <input id="quiz-input" type="text" placeholder="ひらがな・カタカナどちらでもOK" autocomplete="off">
+             <button class="btn btn-gold" data-act="answer" data-id="${esc(id)}">回答してスタンプをもらう</button>
+             <div class="tiny" style="color:var(--on-dark-muted)">予約した人だけスタンプがもらえます。</div>`
+          : qs === "before"
+            ? `<div class="small center" style="color:var(--on-dark-muted)">上映日の当日から回答できます。</div>`
+            : `<div class="small center" style="color:var(--on-dark-muted)">回答期限を過ぎました。</div>`;
+        quizHtml = `<section class="quiz" id="sheet-quiz">
+            <span style="position:absolute;left:10px;top:10px;transform:scale(.8)">${CORNER}</span><span style="position:absolute;right:10px;top:10px;transform:scale(-.8,.8)">${CORNER}</span>
+            <div class="center"><div class="latin" style="color:var(--gold)">Quiz of the night</div><h2 style="margin:0;font-size:18px;letter-spacing:0.12em">当日クイズ</h2></div>${inner}</section>`;
+      }
+
+      // 感想（グラフ＋送信）
+      // 旧データ（「🥹 感動」など絵文字付き）も同じ言葉としてまとめる
+      const merged = {};
+      Object.entries(D.reactions[id] || {}).forEach(([k, v]) => { const key = k.replace(/^[^\u3040-\u30ff\u4e00-\u9faf]+\s*/, "") || k; merged[key] = (merged[key] || 0) + v; });
+      const counts = Object.entries(merged).sort((a, b2) => b2[1] - a[1]);
+      const total = counts.reduce((s, x) => s + x[1], 0);
+      const maxC = counts.length ? counts[0][1] : 1;
+      const chart = counts.length ? counts.map(([k, v], i) =>
+        `<div class="bar"><span>${esc(k)}</span><div class="track"><div class="fill" style="width:${Math.round(v / maxC * 100)}%;background:${i < 2 ? "#7A2E3B" : i < 4 ? "#9C5A63" : "#B08A48"}"></div></div><b>${v}</b></div>`).join("")
+        : '<div class="small muted">まだ感想はありません。最初のひとりになりませんか？</div>';
+      if (!picked[id]) picked[id] = new Set();
+      const sel = picked[id];
+      const feelForm = !canStamp(ev.status) ? '<div class="small muted">上映が近づくと送れるようになります。</div>'
+        : reacted(id) ? '<div class="small" style="color:var(--ok);font-weight:700">感想を送りました。ありがとうございます！</div>'
+        : `<div style="font-size:15px;font-weight:700">あなたの感想を選ぶ（いくつでも）</div>
+           <div class="chips">${EMOTION_TAGS.map(tg => `<button class="feel ${sel.has(tg) ? "on" : ""}" data-act="feel" data-id="${esc(id)}" data-tag="${esc(tg)}">${esc(tg)}</button>`).join("")}</div>
+           <button class="btn btn-green" data-act="sendfeel" data-id="${esc(id)}" ${sel.size ? "" : "disabled"}>感想を送る${sel.size ? `（${sel.size}つ選択中）` : ""}</button>
+           <div class="tiny muted">送れるのは1作品につき1回です。</div>`;
+
+      root.innerHTML = `<div class="overlay" data-act="sheet-bg"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(ev.name)}">
+        <div class="sheet-top"><div class="grip"></div><button class="close" data-act="close" aria-label="閉じる">×</button></div>
+        <div class="sheet-body">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center">
+            ${doorHtml(id, 150, 210)}
+            <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">${badges.join("")}</div>
+            <h1 style="margin:0;font-size:26px;letter-spacing:0.08em;line-height:1.3">${esc(ev.name)}</h1>
+            ${ORNAMENT}
+            ${ev.catchphrase ? `<p style="margin:0;font-size:15px;color:#4A4038;white-space:pre-wrap">${esc(ev.catchphrase)}</p>` : ""}
+            <div class="small muted">${payLine}</div>
+          </div>
+          <section class="section" style="margin:0"><h2 style="margin:0;font-size:18px;letter-spacing:0.08em">日程と参加者</h2>
+            ${canBook(ev.status) ? `<p class="small muted" style="margin:0">${b ? "別の日程をタップすると、日程を変更できます。" : "日程をタップすると、確認が出てすぐ予約できます。"}</p>` : ""}
+            ${dateRows}${bookingActions}
+          </section>
+          ${prepHtml}${quizHtml}
+          <section class="section" id="sheet-feel" style="margin:0">
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:18px;letter-spacing:0.08em">みんなの感想</h2><span class="small muted">${total ? `合計 ${total}件` : ""}</span></div>
+            ${chart}<div style="border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px">${feelForm}</div>
+          </section>
+        </div></div></div>`;
+      document.body.style.overflow = "hidden";
+      if (!first) root.querySelector(".sheet").scrollTop = prevScroll;
+    }
+
+    /* ============================================================
+     * 管理
+     * ============================================================ */
+    function renderAdmin() {
+      if (!D.isAdmin || !D.admin) return "";
+      const ids = seasonsSorted().flatMap(s => seasonEvents(s));
+      if (!adminEventId || !D.events[adminEventId]) adminEventId = seasonEvents(season)[0] || ids[0];
+      const id = adminEventId;
+      const ev = D.events[id];
+      if (!ev) return '<p class="small muted center">イベントがありません。</p>';
+      const price = Number(ev.price) || 0;
+      const bks = D.admin.bookings.filter(x => x.eventId === String(id));
+      const paidN = bks.filter(x => x.isPaid).length;
+      const eventStamped = D.admin.eventStamps ? (D.admin.eventStamps[id] || 0) : 0;
+
+      const chips = seasonEvents(season).map(x => `<button class="evchip ${x === id ? "on" : ""}" data-act="admin-ev" data-id="${esc(x)}">${esc(D.events[x].name)}</button>`).join("");
+      const seasonOpts = seasonsSorted().map(s => `<option ${s === season ? "selected" : ""}>${esc(s)}</option>`).join("");
+
+      // 日程ごとの予約者
+      const groups = {};
+      bks.forEach(x => { const k = dateKey(x.selectedDate); (groups[k] = groups[k] || { label: x.selectedDate, list: [] }).list.push(x); });
+      const groupHtml = Object.values(groups).map(gp => `<div class="small" style="font-weight:700;margin-top:6px">${esc(fmt(gp.label))} ・ ${gp.list.length}人</div>
+        <div class="card">${gp.list.map(x => `<div class="list-row"><div><b>${esc(x.displayName)}</b><div class="tiny muted">${price > 0 ? yen(price) : (x.confirmed ? "参加確認済み" : "参加確認まだ")}</div></div>
+          ${price > 0 ? `<button class="pill ${x.isPaid ? "paid" : "unpaid"}" data-act="paid" data-row="${x.row}" data-id="${esc(id)}" data-val="${x.isPaid ? "0" : "1"}">${x.isPaid ? "支払い済み" : "未払い"}</button>` : ""}</div>`).join("")}</div>`).join("")
+        || '<div class="small muted">まだ予約はありません。</div>';
+
+      // 獲得失敗（全イベント）
+      const fails = (D.admin.failures || []).map(f => `<div class="card" style="padding:14px;display:flex;flex-direction:column;gap:10px;border-color:#C79AA2">
+          <div><b>${esc(f.displayName)} ・ ${esc(D.events[f.eventId] ? D.events[f.eventId].name : f.eventId)}</b><div class="small muted">${esc(f.reason)} ・ ${esc(f.time)}${f.userAnswer ? ` ・ 回答「${esc(f.userAnswer)}」` : ""}</div></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn btn-green btn-slim" data-act="grant" data-row="${f.row}">スタンプを付与</button><button class="btn btn-line btn-slim" data-act="resolve" data-row="${f.row}">確認済みにする</button></div></div>`).join("")
+        || '<div class="small muted">確認が必要な記録はありません。</div>';
+
+      // スタンプ獲得数（シーズン別・通算）
+      const ranks = (D.admin.stampCounts || []).map(c => ({ ...c, s: c.bySeason[season] || 0 })).filter(c => c.s > 0 || c.total > 0).sort((a, b) => b.s - a.s || b.total - a.total);
+      const rankHtml = ranks.length ? `<div class="card">${ranks.map(c => `<div class="list-row"><b>${esc(c.displayName)}</b><span class="small">${esc(season)}：<b>${c.s}</b>個 ・ 通算 ${c.total}個</span></div>`).join("")}</div>` : '<div class="small muted">まだスタンプを獲得した人はいません。</div>';
+
+      return `<div class="section-title" style="margin-top:6px"><div class="latin">Régie</div><h2>管理</h2>${ORNAMENT}</div>
+        <section class="section">
+          <div style="display:flex;gap:8px;align-items:center"><span class="small muted" style="flex-shrink:0">シーズン</span><select data-act="admin-season">${seasonOpts}</select></div>
+          <div class="evchips">${chips}</div>
+          <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px">
+            <div class="seg" role="group" aria-label="ステータス">${[STATUS_OPEN, STATUS_UPCOMING, STATUS_CLOSED].map(s => `<button class="${ev.status === s ? "on" : ""}" data-act="status" data-id="${esc(id)}" data-status="${s}">${s}</button>`).join("")}</div>
+            <div class="tiny muted">受付中＝予約OK ／ 今後開催＝予約・スタンプ不可 ／ 受付終了＝予約締切（スタンプ・感想はOK）</div>
+            <div class="stats"><div><b>${bks.length}</b><span class="tiny muted">予約</span></div>${price > 0 ? `<div><b style="color:var(--ok)">${paidN}</b><span class="tiny muted">支払い済み</span></div><div><b style="color:var(--wine)">${bks.length - paidN}</b><span class="tiny muted">未払い</span></div>` : `<div><b style="color:var(--ok)">${bks.filter(x => x.confirmed).length}</b><span class="tiny muted">参加確認</span></div><div><b>無料</b><span class="tiny muted">参加費</span></div>`}<div><b>${eventStamped}</b><span class="tiny muted">スタンプ</span></div></div>
+          </div>
+          <details class="card"><summary>イベント情報を編集 ›</summary><div>
+            <label class="field">イベント名</label><input type="text" id="ed-name" value="${esc(ev.name)}">
+            <label class="field">シーズン</label><input type="text" id="ed-season" value="${esc(ev.season)}">
+            <label class="field">参加費（無料は0）</label><input type="text" id="ed-price" value="${esc(ev.price)}">
+            <label class="field">PayPayリンク</label><input type="text" id="ed-pay" value="${esc(ev.payPayLink)}">
+            ${[0, 1, 2].map(i => `<label class="field">候補日程${"①②③"[i]}（例：2027/01/10 19:00）</label><input type="text" id="ed-date${i + 1}" value="${esc(ev.dates[i] || "")}">`).join("")}
+            <label class="field">キャッチコピー</label><input type="text" id="ed-catch" value="${esc(ev.catchphrase)}">
+            <label class="field">用意するもの（1行に1項目）</label><textarea id="ed-prepare">${esc(ev.prepare)}</textarea>
+            <label class="field">当日クイズの問題</label><input type="text" id="ed-question" value="${esc(ev.question)}">
+            <label class="field">当日クイズの正解</label><input type="text" id="ed-answer" placeholder="変更するときだけ入力（空欄なら今の正解のまま）">
+            <label class="field">ポスター画像URL（https://〜）</label><input type="text" id="ed-image" value="${esc(ev.imageUrl)}">
+            <button class="btn btn-green" style="margin-top:14px" data-act="save" data-id="${esc(id)}">更新内容を保存</button>
+          </div></details>
+        </section>
+        <section class="section"><h2 style="margin:0;font-size:18px">予約者${price > 0 ? "と支払い" : "と参加確認"}</h2>${price > 0 ? '<div class="tiny muted">支払い済みにすると、本人にお礼のLINEが届きます。</div>' : ""}${groupHtml}</section>
+        <section class="section"><h2 style="margin:0;font-size:18px">スタンプ獲得失敗</h2>${fails}</section>
+        <section class="section"><h2 style="margin:0;font-size:18px">スタンプ獲得数</h2>${rankHtml}</section>`;
+    }
+
+    /* ============================================================
+     * カレンダー（年まで正しく入れる）
+     * ============================================================ */
+    function calendarUrl(ev, raw) {
+      const d = parseDate(raw);
+      if (!d) return null;
+      if (!hasTime(raw)) d.setHours(20, 0, 0, 0);
+      const e = new Date(d.getTime() + 2 * 3600 * 1000);
+      const f = x => `${x.getFullYear()}${String(x.getMonth() + 1).padStart(2, "0")}${String(x.getDate()).padStart(2, "0")}T${String(x.getHours()).padStart(2, "0")}${String(x.getMinutes()).padStart(2, "0")}00`;
+      const q = new URLSearchParams({ action: "TEMPLATE", text: `上映会：${ev.name}`, dates: `${f(d)}/${f(e)}`, details: `三鷹シェアハウス上映会\n作品: ${ev.name}\n日時: ${fmt(raw)}`, location: "シェアプレイス三鷹", ctz: "Asia/Tokyo" });
+      return `https://calendar.google.com/calendar/render?${q.toString()}`;
+    }
+    function openExternal(url) {
+      if (typeof liff !== "undefined" && liff.isInClient && liff.isInClient()) liff.openWindow({ url, external: true });
+      else window.open(url, "_blank");
+    }
+
+    /* ============================================================
+     * 操作（ボタンはすべて data-act で受け取る）
+     * ============================================================ */
+    document.addEventListener("click", async (e) => {
+      const el = e.target.closest("[data-act]");
+      if (!el) return;
+      const act = el.dataset.act, id = el.dataset.id;
+      if (act === "sheet-bg") { if (e.target === el) closeSheet(); return; }
+      e.preventDefault();
+
+      if (act === "tab") { tab = el.dataset.tab; closeSheet(); render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+      else if (act === "season") { season = el.dataset.season; render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+      else if (act === "sheet") openSheet(id, el.dataset.focus);
+      else if (act === "close") closeSheet();
+      else if (act === "pay") { const ev = D.events[id]; if (ev.payPayLink) openExternal(ev.payPayLink); }
+      else if (act === "calendar") { const url = calendarUrl(D.events[id], myBooking(id).date); if (url) openExternal(url); }
+      else if (act === "book") {
+        const ev = D.events[id], date = el.dataset.date, b = myBooking(id);
+        const ok = await confirmBox(b ? "日程を変更しますか？" : "この日程で予約しますか？", `「${esc(ev.name)}」<br><b>${esc(fmt(date))}</b>${b ? `<br><span class="tiny muted">今の予約：${esc(fmt(b.date))}</span>` : ""}`, b ? "変更する" : "予約する");
+        if (ok) run({ action: "BOOKING", eventId: id, detail: date }, `${fmt(date)} で予約しました`);
+      }
+      else if (act === "cancel") {
+        const ok = await confirmBox("予約を取り消しますか？", `「${esc(D.events[id].name)}」の予約を取り消します。`, "取り消す", true);
+        if (ok) { await run({ action: "CANCEL_BOOKING", eventId: id }, "予約を取り消しました"); }
+      }
+      else if (act === "confirm") run({ action: "CONFIRM_ATTENDANCE", eventId: id }, "参加確認ありがとうございます！");
+      else if (act === "answer") {
+        const val = (document.getElementById("quiz-input")?.value || "").trim();
+        if (!val) { toast("回答を入力してください", true); return; }
+        busy(true);
+        const res = await api({ action: "CHECK_STAMP", eventId: id, answer: val });
+        if (res.ok) {
+          await load(true); busy(false);
+          if (res.already) toast("既に獲得済みです");
+          else { toast("正解！スタンプを押しました"); closeSheet(); tab = "stamps"; season = D.events[id].season || season; justStamped = String(id); render(); justStamped = null; document.querySelector(".stamp-in")?.scrollIntoView({ behavior: "smooth", block: "center" }); }
+        } else {
+          busy(false);
+          toast(res.error === "正解が一致しません" ? "残念！不正解です" : (res.error || "スタンプを獲得できませんでした"), true);
+        }
+      }
+      else if (act === "feel") {
+        const set = picked[id] || (picked[id] = new Set());
+        set.has(el.dataset.tag) ? set.delete(el.dataset.tag) : set.add(el.dataset.tag);
+        renderSheet();
+      }
+      else if (act === "sendfeel") {
+        const set = picked[id];
+        if (!set || !set.size) return;
+        const res = await run({ action: "REACTION", eventId: id, reactions: Array.from(set) }, "感想を送りました");
+        if (res.ok) set.clear();
+      }
+      // ---- 管理 ----
+      else if (act === "admin-ev") { adminEventId = id; render(); }
+      else if (act === "status") run({ action: "UPDATE_EVENT_MASTER", eventId: id, status: el.dataset.status }, `ステータスを「${el.dataset.status}」にしました`);
+      else if (act === "paid") run({ action: "ADMIN_SET_PAID", row: +el.dataset.row, eventId: id, value: el.dataset.val === "1" }, el.dataset.val === "1" ? "支払い済みにしました（お礼のLINEを送りました）" : "未払いに戻しました");
+      else if (act === "grant") { if (await confirmBox("スタンプを付与しますか？", "この参加者にスタンプを付与します。", "付与する")) run({ action: "ADMIN_GRANT_STAMP", row: +el.dataset.row }, "スタンプを付与しました"); }
+      else if (act === "resolve") run({ action: "ADMIN_RESOLVE_FAILURE", row: +el.dataset.row }, "確認済みにしました");
+      else if (act === "save") {
+        const v = k => document.getElementById(k).value.trim();
+        const payload = { action: "UPDATE_EVENT_MASTER", eventId: id, name: v("ed-name"), season: v("ed-season"), price: v("ed-price"), payPayLink: v("ed-pay"),
+          date1: v("ed-date1"), date2: v("ed-date2"), date3: v("ed-date3"), catchphrase: v("ed-catch"), prepare: document.getElementById("ed-prepare").value,
+          question: v("ed-question"), answer: v("ed-answer"), imageUrl: v("ed-image") };
+        run(payload, "更新しました");
+      }
+    });
+    document.addEventListener("change", (e) => {
+      if (e.target.matches('[data-act="admin-season"]')) { season = e.target.value; adminEventId = null; render(); }
+    });
+    document.getElementById("season-prev").onclick = () => { const l = seasonsSorted(); const i = l.indexOf(season); if (i > 0) { season = l[i - 1]; adminEventId = null; render(); } };
+    document.getElementById("season-next").onclick = () => { const l = seasonsSorted(); const i = l.indexOf(season); if (i < l.length - 1) { season = l[i + 1]; adminEventId = null; render(); } };
+
+    /* ============================================================
+     * 起動
+     * ============================================================ */
+    window.onload = async function () {
+      if (!/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
+        bootError("スマートフォンのLINEアプリからご利用ください。");
+        return;
+      }
+      try {
+        document.getElementById("boot-text").textContent = "LINEアカウントを確認しています...";
+        await liff.init({ liffId: LIFF_ID, withLoginOnExternalBrowser: true });
+        if (!liff.isLoggedIn()) { liff.login(); return; }
+        const profile = await liff.getProfile();
+        me.displayName = profile.displayName;
+      } catch (err) {
+        bootError("LINEログインの初期化に失敗しました。");
+        return;
+      }
+      document.getElementById("boot-text").textContent = "最新の上映情報を読み込んでいます...";
+      await load(false);
+    };
   </script>
 </body>
 </html>
