@@ -635,13 +635,13 @@
       if (b) {
         const d = myDate(id);
         if (d && day0(d) > t) return { kind: "future", sub: `${fmt(b.date, false)} 上映 ・ 予約済み`, active: true };
-        if (qs === "open") return { kind: "now", sub: "クイズに答えてスタンプ ›", link: true };
+        if (qs === "open") return { kind: "now", sub: "クイズに答えてスタンプGET! ›", link: true };
         if (qs === "closed") return { kind: "missed", sub: `${f ? fmt(firstDateRaw(ev), false) + " 上映 ・ " : ""}回答期限切れ` };
         return { kind: "future", sub: `${fmt(b.date, false)} 上映 ・ 予約済み`, active: true };
       }
       const past = l && day0(l) < t;
       if (past || (ev.status === STATUS_CLOSED && (!l || day0(l) <= t))) {
-        if (qs === "open" && f && day0(f) <= t) return { kind: "future", sub: "当日参加の方はクイズへ ›", link: true };
+        if (qs === "open" && f && day0(f) <= t) return { kind: "future", sub: "クイズに答えてスタンプGET! ›", link: true };
         return { kind: "missed", sub: `${f ? fmt(firstDateRaw(ev), false) + " 上映 ・ " : ""}見送り（予約なし）` };
       }
       if (ev.status === STATUS_OPEN) return { kind: "future", sub: `${f ? fmt(firstDateRaw(ev), false) + " 上映 ・ " : ""}予約受付中 ›`, link: true };
