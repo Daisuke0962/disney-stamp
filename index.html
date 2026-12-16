@@ -630,13 +630,13 @@
       if (b) {
         const d = myDate(id);
         if (d && day0(d) > t) return { kind: "future", sub: `${fmt(b.date, false)} 上映 ・ 予約済み`, active: true };
-        if (qs === "open") return { kind: "now", sub: "クイズに答えてスタンプ ›", link: true };
+        if (qs === "open") return { kind: "now", sub: "クイズに答えてスタンプGET! ›", link: true };
         if (qs === "closed") return { kind: "missed", sub: `${f ? fmt(firstDateRaw(ev), false) + " 上映 ・ " : ""}回答期限切れ` };
         return { kind: "future", sub: `${fmt(b.date, false)} 上映 ・ 予約済み`, active: true };
       }
       const past = l && day0(l) < t;
       if (past || (ev.status === STATUS_CLOSED && (!l || day0(l) <= t))) {
-        if (qs === "open" && f && day0(f) <= t) return { kind: "future", sub: "当日参加の方はクイズへ ›", link: true };
+        if (qs === "open" && f && day0(f) <= t) return { kind: "future", sub: "クイズに答えてスタンプGET! ›", link: true };
         return { kind: "missed", sub: `${f ? fmt(firstDateRaw(ev), false) + " 上映 ・ " : ""}見送り（予約なし）` };
       }
       if (ev.status === STATUS_OPEN) return { kind: "future", sub: `${f ? fmt(firstDateRaw(ev), false) + " 上映 ・ " : ""}予約受付中 ›`, link: true };
@@ -722,7 +722,7 @@
             ${stops}
             <div class="goal ${complete ? "gold" : ""}" style="left:${goalP.x - 36}px;top:${goalP.y - 16}px"><div>${STAR}<span class="latin" style="color:inherit;font-size:14px">Fin</span></div></div>
           </div>
-          <div class="small muted center" style="padding:0 28px;line-height:1.7">${complete ? "おめでとうございます！全作品をめぐり、金の扉がひらきました。" : "停留所は上映順。取れなかった作品は<br>閉じた扉として道に残ります。<br>全作品をめぐると、扉が金色にひらきます。"}</div>
+          <div class="small muted center" style="padding:0 28px;line-height:1.7">${complete ? "おめでとうございます！全作品をめぐり、金の扉がひらきました。" : "全作品をめぐると、扉が金色にひらきます。"}</div>
         </section>
         ${others ? `<section class="section"><h2 style="margin:0;font-size:18px;letter-spacing:0.08em">ほかのシーズン</h2>${others}</section>` : ""}`;
     }
