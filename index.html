@@ -42,7 +42,7 @@
     .seasons-cap { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; color: var(--muted); letter-spacing: 0.12em; }
     .seasons-cap::before, .seasons-cap::after { content: ""; height: 1px; width: 36px; background: #C9AE7C; }
     /* 左右に余白をとって、端のタブでも真ん中まで来られるようにする */
-    .seasons-row { position: relative; display: flex; gap: 8px; overflow-x: auto; padding: 4px calc(50% - 52px) 6px; scroll-snap-type: x proximity; scrollbar-width: none;
+    .seasons-row { position: relative; display: flex; gap: 8px; overflow-x: auto; padding: 4px calc(50% - 52px) 6px; scroll-snap-type: x mandatory; scrollbar-width: none;
       -webkit-mask-image: linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%); }
     .seasons-row::-webkit-scrollbar { display: none; }
     .season-tab { flex: 0 0 auto; scroll-snap-align: center; min-width: 104px; min-height: 52px; padding: 6px 14px; border-radius: 26px 26px 10px 10px; border: 1px solid var(--line); background: var(--card); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.3; color: var(--muted); }
@@ -104,6 +104,12 @@
     .seal { border-radius: 50%; background: var(--green); display: flex; align-items: center; justify-content: center; color: var(--gold); font-weight: 700; flex-shrink: 0; }
     .seal-sm { width: 48px; height: 48px; font-size: 18px; box-shadow: inset 0 0 0 3px var(--green), inset 0 0 0 4px var(--gold); }
     .seals { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .seal-icon { line-height: 1; font-size: 22px; }
+    .slot { width: 48px; height: 48px; border-radius: 50%; border: 1.5px dashed #B9A27A; background: transparent; flex-shrink: 0; padding: 0; display: flex; align-items: center; justify-content: center; color: #C9B48C; font-size: 12px; }
+    /* 詳細ページの大きな画像（扉枠なし） */
+    .hero { width: 100%; border-radius: 16px; overflow: hidden; background: var(--line-soft); box-shadow: 0 8px 22px rgba(43,35,30,0.22); }
+    .hero img { width: 100%; height: auto; max-height: 72vh; object-fit: contain; display: block; background: #1E1A17; }
+    .hero .noimg { aspect-ratio: 4 / 3; display: flex; align-items: center; justify-content: center; color: var(--gold); font-size: 64px; font-weight: 700; }
 
     /* ===== 上映一覧 ===== */
     .tile { display: flex; gap: 14px; align-items: center; padding: 12px; width: 100%; text-align: left; }
@@ -322,6 +328,15 @@
         .filter(id => (D.events[id].season || "未設定") === s && D.events[id].name)
         .sort((a, b) => ((firstDate(D.events[a]) || Infinity) - (firstDate(D.events[b]) || Infinity)));
     }
+    // シーズンが日付的に終わったか（1–6月 → 7/1以降、7–12月 → 翌年1/1以降）
+    function seasonEnded(s) {
+      const m = String(s || "").match(/^(\d{4})年\s*(1–6月|7–12月)$/);
+      if (!m) return false;
+      const end = m[2] === "1–6月" ? new Date(+m[1], 6, 1) : new Date(+m[1] + 1, 0, 1);
+      return today0() >= end;
+    }
+    // スタンプのアイコン（スプレッドシートN列）
+    function stampIcon(id) { const ev = D.events[id]; return (ev && String(ev.stampIcon || "").trim()) || "🎬"; }
     // シーズン名（GASと同じ決め方：1年を 1〜6月／7〜12月 に分ける）
     function seasonLabelOf(d) { return `${d.getFullYear()}年 ${d.getMonth() < 6 ? "1–6月" : "7–12月"}`; }
     // 最初に開くシーズン：今日が含まれる半年。そこに上映がなければ次に近いシーズン
@@ -458,13 +473,15 @@
     /* ============================================================
      * 今やること（優先順位：当日 → 上映後の未払い → 支払い/参加確認 → クイズ → 感想）
      * ============================================================ */
-    function computeTasks() {
+    // s を渡すとそのシーズンのイベントだけ（省略時は全シーズン）
+    function computeTasks(s) {
       if (!D) return [];
       const tasks = [];
       const t = today0();
       Object.entries(D.userBookings).forEach(([id, b]) => {
         const ev = D.events[id];
         if (!ev) return;
+        if (s != null && (ev.season || "未設定") !== s) return;
         const d = myDate(id);
         const price = Number(ev.price) || 0;
         const stamped = !!stampOf(id);
@@ -489,11 +506,12 @@
     }
 
     function renderToday() {
-      const tasks = computeTasks();
-      let main = tasks[0];
-      const others = tasks.slice(1).filter(x => x.type !== "next");
+      const tasks = computeTasks(season);
+      const ended = seasonEnded(season);
+      let main = ended ? { type: "ended" } : tasks[0];
+      const others = (ended ? tasks : tasks.slice(1)).filter(x => x.type !== "next");
       if (!main) {
-        const openId = Object.keys(D.events).find(id => D.events[id].status === STATUS_OPEN && !myBooking(id));
+        const openId = seasonEvents(season).find(id => D.events[id].status === STATUS_OPEN && !myBooking(id));
         main = openId ? { type: "open", id: openId } : { type: "none" };
       }
 
@@ -535,6 +553,11 @@
       } else if (main.type === "open") {
         title = "受付中の上映があります"; sub = `「${esc(ev.name)}」ほか`;
         body = `<button class="btn btn-gold" data-act="sheet" data-id="${esc(main.id)}">上映を見る</button>`;
+      } else if (main.type === "ended") {
+        const sids = seasonEvents(season);
+        const got = sids.filter(x => stampOf(x)).length;
+        title = "本シーズンは<br>終了しました"; sub = `${esc(season)} ・ ご参加ありがとうございました`;
+        body = `<div class="infobox" style="text-align:center"><div class="h">このシーズンのスタンプ</div><div><b style="font-size:22px;color:var(--gold)">${got}</b> / ${sids.length} 作品</div></div>`;
       } else {
         title = "次の上映を<br>お楽しみに"; sub = "新しい上映が決まったらここに表示されます";
       }
@@ -558,12 +581,14 @@
      * ============================================================ */
     function renderHome() {
       const ids = seasonEvents(season);
-      const mine = D.userStamps.filter(s => D.events[s.eventId] && (D.events[s.eventId].season || "未設定") === season);
-      const shown = mine.slice(0, 6);
+      const got = ids.filter(id => stampOf(id)).length;
       const stampsHtml = `<section class="card mystamps" aria-label="獲得したスタンプ">
-          <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="letter-spacing:0.08em">獲得したスタンプ</b><span class="small muted">${esc(season)}</span></div>
-          ${mine.length ? `<div class="seals">${shown.map((s, i) => `<div class="seal seal-sm" style="transform:rotate(${i % 2 ? 7 : -6}deg)">${esc(initial(D.events[s.eventId].name))}</div>`).join("")}${mine.length > 6 ? `<span class="small muted">ほか${mine.length - 6}個</span>` : ""}</div>`
-            : `<div class="small muted">上映会でクイズに答えると、ここにスタンプが並びます。</div>`}
+          <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="letter-spacing:0.08em">獲得したスタンプ</b><span class="small muted">${got} / ${ids.length}</span></div>
+          ${ids.length ? `<div class="seals">${ids.map((id, i) => stampOf(id)
+              ? `<button class="seal seal-sm" style="transform:rotate(${i % 2 ? 7 : -6}deg);border:none;padding:0" data-act="sheet" data-id="${esc(id)}" aria-label="${esc(D.events[id].name)}（獲得済み）"><span class="seal-icon">${esc(stampIcon(id))}</span></button>`
+              : `<button class="slot" data-act="sheet" data-id="${esc(id)}" aria-label="${esc(D.events[id].name)}（未獲得）">${i + 1}</button>`).join("")}</div>
+            ${got === 0 ? `<div class="small muted">上映会でクイズに答えると、枠にスタンプが押されます。</div>` : ""}`
+            : `<div class="small muted">このシーズンの上映はまだありません。</div>`}
           <button class="btn btn-line btn-slim" data-act="tab" data-tab="stamps">スタンプの小径を見る ›</button>
         </section>`;
 
@@ -664,7 +689,7 @@
         const ev = D.events[s.id];
         const left = p.x === LX;
         let icon = "";
-        if (s.kind === "earned") icon = `<div class="seal ${s.id === justStamped ? "stamp-in" : ""}" style="transform:rotate(${i % 2 ? 7 : -8}deg)">${esc(initial(ev.name))}</div>`;
+        if (s.kind === "earned") icon = `<div class="seal ${s.id === justStamped ? "stamp-in" : ""}" style="transform:rotate(${i % 2 ? 7 : -8}deg)"><span class="seal-icon" style="font-size:26px">${esc(stampIcon(s.id))}</span></div>`;
         else if (s.kind === "missed") icon = `<div class="closed"><i></i></div>`;
         else if (i === nowIdx) icon = `<div class="now">${i + 1}</div>`;
         else icon = `<div class="future">${i + 1}</div>`;
@@ -802,7 +827,7 @@
         <div class="sheet-top"><div class="grip"></div><button class="close" data-act="close" aria-label="閉じる">×</button></div>
         <div class="sheet-body">
           <div style="display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center">
-            ${doorHtml(id, 150, 210)}
+            <div class="hero">${ev.imageUrl ? `<img src="${esc(ev.imageUrl)}" alt="${esc(ev.name)}">` : `<div class="noimg" style="background:${posterColor(id)}">${esc(initial(ev.name))}</div>`}</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">${badges.join("")}</div>
             <h1 style="margin:0;font-size:26px;letter-spacing:0.08em;line-height:1.3">${esc(ev.name)}</h1>
             ${ORNAMENT}
@@ -969,6 +994,27 @@
         run(payload, "更新しました");
       }
     });
+    // シーズンのタブ：横にスライドして止まったら、真ん中のタブに切り替える（タップ不要）
+    (function () {
+      const row = document.getElementById("season-row");
+      let timer = null;
+      const settle = () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          if (!D || tab === "admin") return;
+          const center = row.scrollLeft + row.clientWidth / 2;
+          let best = null, bestDist = Infinity;
+          row.querySelectorAll(".season-tab").forEach(t => {
+            const dist = Math.abs(t.offsetLeft + t.offsetWidth / 2 - center);
+            if (dist < bestDist) { bestDist = dist; best = t; }
+          });
+          if (best && best.dataset.season !== season) {
+            season = best.dataset.season; adminEventId = null; render();
+          }
+        }, 140);
+      };
+      row.addEventListener("scroll", settle, { passive: true });
+    })();
     document.addEventListener("change", (e) => {
       if (e.target.matches('[data-act="admin-season"]')) { season = e.target.value; adminEventId = null; render(); }
     });
