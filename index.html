@@ -1,3 +1,10 @@
+index.htmlの完全版です。前回お送りした「参加者を全員見られるようにする修正」と、スタンプタブ一番下の説明を1行にする変更が入っています。
+
+スタンプタブ一番下の説明は、まだ全作品を獲得していないときに「全作品をめぐると、扉が金色に開きます。」の1行だけになります。全作品を獲得したときのお祝いの文はそのまま残しています。
+
+構文チェックは通っています。説明文の変更は文字の差し替えだけなので、画面では確かめていません。GASは変更なしです。
+
+```html
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -250,6 +257,7 @@
     let openSheetId = null;       // 開いている詳細シートのイベントID
     let adminEventId = null;
     const picked = {};            // 感想の選択状態 { eventId: Set }
+    const expanded = new Set();   // 参加者を全員表示中の日程（"eventId|日付"）
     let justStamped = null;       // 今押したスタンプ（演出用）
     let seasonRowReady = false;   // シーズンのタブを一度表示したか（2回目以降はなめらかに動かす）
 
@@ -722,7 +730,7 @@
             ${stops}
             <div class="goal ${complete ? "gold" : ""}" style="left:${goalP.x - 36}px;top:${goalP.y - 16}px"><div>${STAR}<span class="latin" style="color:inherit;font-size:14px">Fin</span></div></div>
           </div>
-          <div class="small muted center" style="padding:0 28px;line-height:1.7">${complete ? "おめでとうございます！全作品をめぐり、金の扉がひらきました。" : "全作品をめぐると、扉が金色にひらきます。"}</div>
+          <div class="small muted center" style="padding:0 28px;line-height:1.7">${complete ? "おめでとうございます！全作品をめぐり、金の扉がひらきました。" : "全作品をめぐると、扉が金色に開きます。"}</div>
         </section>
         ${others ? `<section class="section"><h2 style="margin:0;font-size:18px;letter-spacing:0.08em">ほかのシーズン</h2>${others}</section>` : ""}`;
     }
@@ -763,12 +771,16 @@
         const key = dateKey(d);
         const ms = mem.filter(m => dateKey(m.selectedDate) === key);
         const mine = myKey === key;
-        const names = ms.slice(0, 6).map(m => `<span class="chip">${esc(m.displayName)}</span>`).join("") + (ms.length > 6 ? `<span class="tiny muted">ほか${ms.length - 6}人</span>` : "");
+        // 6人を超えたら「ほか◯人を見る」で全員表示（もう一度押すと たたむ）
+        const ekey = id + "|" + key;
+        const open = expanded.has(ekey);
+        const names = (open ? ms : ms.slice(0, 6)).map(m => `<span class="chip">${esc(m.displayName)}</span>`).join("")
+          + (ms.length > 6 ? `<button class="chip" style="color:var(--wine);font-weight:700;border-color:#C79AA2" data-act="more" data-key="${esc(ekey)}">${open ? "たたむ" : `ほか${ms.length - 6}人を見る`}</button>` : "");
         const clickable = canBook(ev.status) && !mine;
-        return `<${clickable ? "button" : "div"} class="date-row ${mine ? "mine" : ""}" ${clickable ? `data-act="book" data-id="${esc(id)}" data-date="${esc(d)}"` : ""}>
+        return `<div class="date-row ${mine ? "mine" : ""}" ${clickable ? `role="button" tabindex="0" style="cursor:pointer" data-act="book" data-id="${esc(id)}" data-date="${esc(d)}"` : ""}>
             <div class="top"><b style="font-size:17px">${esc(fmt(d))}</b>${mine ? '<span class="badge b-mine">あなたの予約</span>' : `<span class="small muted">参加 ${ms.length}人${clickable ? " ・ この日にする ›" : ""}</span>`}</div>
             ${ms.length ? `<div class="chips">${names}</div>` : ""}
-          </${clickable ? "button" : "div"}>`;
+          </div>`;
       }).join("") || '<div class="small muted">日程は未定です。</div>';
 
       const bookingActions = b ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
@@ -943,6 +955,7 @@
       else if (act === "season") { season = el.dataset.season; adminEventId = null; render(); }
       else if (act === "sheet") openSheet(id, el.dataset.focus);
       else if (act === "close") closeSheet();
+      else if (act === "more") { const k = el.dataset.key; expanded.has(k) ? expanded.delete(k) : expanded.add(k); renderSheet(); }
       else if (act === "pay") { const ev = D.events[id]; if (ev.payPayLink) openExternal(ev.payPayLink); }
       else if (act === "calendar") { const url = calendarUrl(D.events[id], myBooking(id).date); if (url) openExternal(url); }
       else if (act === "book") {
@@ -1043,3 +1056,4 @@
   </script>
 </body>
 </html>
+```
