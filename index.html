@@ -150,6 +150,10 @@
     .date-row .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip { font-size: 13px; padding: 1px 10px; border-radius: 999px; border: 1px solid var(--line); background: #F6EEDF; }
+    /* 参加者の「ほか◯人を見る／たたむ」：名前の枠とは違う、文字だけのリンク */
+    .more-link { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; background: none; border: none; padding: 4px 2px; font-size: 13px; font-weight: 700; color: var(--wine); letter-spacing: 0.04em; }
+    .more-link svg { transition: transform .2s; }
+    .more-link.open svg { transform: rotate(180deg); }
     .quiz { position: relative; background: var(--green); color: var(--on-dark); border-radius: 20px; padding: 22px 20px 20px; display: flex; flex-direction: column; gap: 10px; box-shadow: inset 0 0 0 6px var(--green), inset 0 0 0 7px var(--gold-dark); }
     .quiz input { background: #F6EEDF; border-color: #8A7A55; }
     .bar { display: grid; grid-template-columns: 76px 1fr 26px; gap: 10px; align-items: center; font-size: 14px; }
@@ -631,13 +635,13 @@
       if (b) {
         const d = myDate(id);
         if (d && day0(d) > t) return { kind: "future", sub: `${fmt(b.date, false)} 上映 ・ 予約済み`, active: true };
-        if (qs === "open") return { kind: "now", sub: "クイズに答えてスタンプGET! ›", link: true };
+        if (qs === "open") return { kind: "now", sub: "クイズに答えてスタンプ ›", link: true };
         if (qs === "closed") return { kind: "missed", sub: `${f ? fmt(firstDateRaw(ev), false) + " 上映 ・ " : ""}回答期限切れ` };
         return { kind: "future", sub: `${fmt(b.date, false)} 上映 ・ 予約済み`, active: true };
       }
       const past = l && day0(l) < t;
       if (past || (ev.status === STATUS_CLOSED && (!l || day0(l) <= t))) {
-        if (qs === "open" && f && day0(f) <= t) return { kind: "future", sub: "クイズに答えてスタンプGET! ›", link: true };
+        if (qs === "open" && f && day0(f) <= t) return { kind: "future", sub: "当日参加の方はクイズへ ›", link: true };
         return { kind: "missed", sub: `${f ? fmt(firstDateRaw(ev), false) + " 上映 ・ " : ""}見送り（予約なし）` };
       }
       if (ev.status === STATUS_OPEN) return { kind: "future", sub: `${f ? fmt(firstDateRaw(ev), false) + " 上映 ・ " : ""}予約受付中 ›`, link: true };
@@ -767,12 +771,12 @@
         // 6人を超えたら「ほか◯人を見る」で全員表示（もう一度押すと たたむ）
         const ekey = id + "|" + key;
         const open = expanded.has(ekey);
-        const names = (open ? ms : ms.slice(0, 6)).map(m => `<span class="chip">${esc(m.displayName)}</span>`).join("")
-          + (ms.length > 6 ? `<button class="chip" style="color:var(--wine);font-weight:700;border-color:#C79AA2" data-act="more" data-key="${esc(ekey)}">${open ? "たたむ" : `ほか${ms.length - 6}人を見る`}</button>` : "");
+        const names = (open ? ms : ms.slice(0, 6)).map(m => `<span class="chip">${esc(m.displayName)}</span>`).join("");
+        const moreBtn = ms.length > 6 ? `<button class="more-link ${open ? "open" : ""}" data-act="more" data-key="${esc(ekey)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>${open ? "たたむ" : `ほか${ms.length - 6}人を見る`}</button>` : "";
         const clickable = canBook(ev.status) && !mine;
         return `<div class="date-row ${mine ? "mine" : ""}" ${clickable ? `role="button" tabindex="0" style="cursor:pointer" data-act="book" data-id="${esc(id)}" data-date="${esc(d)}"` : ""}>
             <div class="top"><b style="font-size:17px">${esc(fmt(d))}</b>${mine ? '<span class="badge b-mine">あなたの予約</span>' : `<span class="small muted">参加 ${ms.length}人${clickable ? " ・ この日にする ›" : ""}</span>`}</div>
-            ${ms.length ? `<div class="chips">${names}</div>` : ""}
+            ${ms.length ? `<div class="chips">${names}</div>${moreBtn}` : ""}
           </div>`;
       }).join("") || '<div class="small muted">日程は未定です。</div>';
 
@@ -1049,4 +1053,3 @@
   </script>
 </body>
 </html>
-```
