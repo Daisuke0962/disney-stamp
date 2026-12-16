@@ -701,6 +701,29 @@
     let currentSeason = "";
     let activeTab = "booking";
 
+    // ------------------------------------------------------------
+    // 【ステータスの意味】（GAS側と共通）
+    //   受付中   … 予約できる / スタンプ・感想も送れる
+    //   今後開催 … 予約もスタンプもまだ不可
+    //   受付終了 … 予約は締切 / スタンプ・感想は引き続き送れる
+    // ------------------------------------------------------------
+    const STATUS_OPEN = "受付中";
+    const STATUS_UPCOMING = "今後開催";
+    const STATUS_CLOSED = "受付終了";
+
+    // 表記ゆれ（「開催終了」など）を吸収して3種類のどれかに揃える
+    function normalizeStatus(raw) {
+      const s = String(raw || "").trim();
+      if (s === "開催終了" || s === STATUS_CLOSED) return STATUS_CLOSED;
+      if (s === STATUS_UPCOMING) return STATUS_UPCOMING;
+      return STATUS_OPEN;
+    }
+
+    // 予約できるか（受付中のみ）
+    function canBook(status) { return normalizeStatus(status) === STATUS_OPEN; }
+    // スタンプ・感想を送れるか（今後開催以外）
+    function canStamp(status) { return normalizeStatus(status) !== STATUS_UPCOMING; }
+
     const EMOTION_TAGS = [
       "🥹 感動", "☕️ ほっこり", "🪄 余韻", "💡 発見",
       "🍃 すっきり", "❤️ 愛おしい", "☕️ 穏やか", "✨ 高揚"
@@ -1069,7 +1092,7 @@
       activeOrUpcomingTitle.innerHTML = "📅 受付中／今後開催";
       bookingContainer.appendChild(activeOrUpcomingTitle);
 
-      const seasonActiveOrUpcomingKeys = seasonEventKeys.filter(eventId => masterEvents[eventId].status !== "受付終了");
+      const seasonActiveOrUpcomingKeys = seasonEventKeys.filter(eventId => normalizeStatus(masterEvents[eventId].status) !== STATUS_CLOSED);
       if (seasonActiveOrUpcomingKeys.length === 0) {
         bookingContainer.insertAdjacentHTML('beforeend', '<p style="font-size:0.85rem; color:#666; margin-left:4px;">このシーズンで受付中のイベントはありません。</p>');
       } else {
@@ -1081,7 +1104,7 @@
       endedTitle.innerHTML = "🔒 受付終了";
       bookingContainer.appendChild(endedTitle);
 
-      const seasonEndedKeys = seasonEventKeys.filter(eventId => masterEvents[eventId].status === "受付終了");
+      const seasonEndedKeys = seasonEventKeys.filter(eventId => normalizeStatus(masterEvents[eventId].status) === STATUS_CLOSED);
       if (seasonEndedKeys.length === 0) {
         bookingContainer.insertAdjacentHTML('beforeend', '<p style="font-size:0.85rem; color:#666; margin-left:4px;">このシーズンで終了したイベントはありません。</p>');
       } else {
@@ -1110,7 +1133,7 @@
       guideBox.innerHTML = `
         <div style="font-weight: bold; color: #d48806; margin-bottom: 4px;">💡 スタンプ & ステップ特典のルール</div>
         <ol style="margin: 0; padding-left: 18px; color: #555;">
-          <li>上映会に参加してクイズに正解するとスタンプGET！🎉</li>
+          <li>上映会に参加してクイズに正解するとスタンプGET！🎉<br><small>（予約受付が終わった後でも、クイズに答えればスタンプを獲得できます）</small></li>
           <li><strong>スタンプ 1個</strong> ➔ 簡単な景品（特等席指定など）GET！</li>
           <li><strong>スタンプ 3個</strong> ➔ 🥤 ドリンク無料特典アンロック！</li>
           <li><strong>スタンプ 5個</strong> ➔ 🍽️ 食事割引クーポン発行！</li>
@@ -1164,15 +1187,16 @@
       seasonEventKeys.forEach(eventId => {
         const event = masterEvents[eventId];
         const isStamped = userStamps.includes(eventId);
-        const status = event.status || "受付中";
+        const status = normalizeStatus(event.status);
         const stampIcon = event.stampIcon || '🎬';
         const stampCard = document.createElement("div");
-        stampCard.className = `card ${status === '受付終了' || status === '今後開催' ? 'disabled-card' : ''}`;
+        // ★修正：スタンプカードは「今後開催」のときだけグレーアウト（受付終了後もスタンプは取れるため）
+        stampCard.className = `card ${!canStamp(status) ? 'disabled-card' : ''}`;
         
         let badgeClass = 'not-got', badgeText = '📌 未出席 / スタンプ未獲得';
         if (isStamped) { badgeClass = 'got'; badgeText = `✅ スタンプ獲得済み ${stampIcon}`; }
-        else if (status === '今後開催') { badgeClass = 'upcoming'; badgeText = '⏳ 今後開催'; }
-        else if (status === '受付終了') { badgeClass = 'ended'; badgeText = '🔒 受付終了'; }
+        else if (status === STATUS_UPCOMING) { badgeClass = 'upcoming'; badgeText = '⏳ 今後開催'; }
+        else if (status === STATUS_CLOSED) { badgeClass = 'not-got'; badgeText = '📌 予約受付終了 / スタンプはまだ獲得できます'; }
 
         const posterUrl = event.imageUrl || 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=600&q=80';
         const catchphrase = event.catchphrase ? escapeHtml(event.catchphrase) : '魅惑のフィルム体験をお楽しみください。';
@@ -1186,7 +1210,9 @@
           <span class="stamp-badge ${badgeClass}">${badgeText}</span>
         `;
 
-        if (!isStamped && status === '受付中') {
+        // ★修正：以前は「受付中」のときしか回答欄が出ず、受付終了後にスタンプが取れなかった
+        //        → 「今後開催」以外なら回答欄を表示
+        if (!isStamped && canStamp(status)) {
           stampHtml += `
             <div class="section-box">
               <div class="section-title">💡 当日クイズ（正解でスタンプGET）</div>
@@ -1198,11 +1224,18 @@
         }
 
         if (isAdminMode && showAdminEdit) {
-          const eventBookings = allBookings.filter(b => String(b.eventId) === String(eventId));
+          const statusOptions = [STATUS_OPEN, STATUS_UPCOMING, STATUS_CLOSED]
+            .map(s => `<option value="${s}" ${status === s ? 'selected' : ''}>${s}</option>`).join('');
           stampHtml += `
             <div class="admin-box">
               <div class="section-title" style="color: #d35400;">⚙ 管理者設定：マスター編集</div>
               <label>イベント名:</label><input type="text" id="edit-name-${eventId}" value="${escapeHtml(event.name)}">
+              <label>ステータス:</label>
+              <select id="edit-status-${eventId}">${statusOptions}</select>
+              <small style="display:block; color:#888; margin-bottom:8px;">受付中＝予約OK ／ 今後開催＝予約・スタンプ不可 ／ 受付終了＝予約締切（スタンプ・感想はOK）</small>
+              <label>キャッチコピー:</label><input type="text" id="edit-catchphrase-${eventId}" value="${escapeHtml(event.catchphrase || '')}">
+              <label>当日クイズの問題:</label><input type="text" id="edit-question-${eventId}" value="${escapeHtml(event.question || '')}">
+              <label>当日クイズの正解:</label><input type="text" id="edit-answer-${eventId}" value="" placeholder="変更するときだけ入力（空欄なら現在の正解のまま）">
               <label>該当シーズン:</label><input type="text" id="edit-season-${eventId}" value="${escapeHtml(event.season || '')}">
               <label>参加費:</label><input type="text" id="edit-price-${eventId}" value="${escapeHtml(event.price || '0')}">
               <label>候補日程①:</label><input type="text" id="edit-date1-${eventId}" value="${escapeHtml(event.dates[0] || '')}">
@@ -1214,7 +1247,8 @@
         }
 
         if (!selectedReactions[eventId]) selectedReactions[eventId] = new Set();
-        const isReactionDisabled = (status === '今後開催' || status === '受付終了');
+        // ★修正：感想は上映後に送るものなので、受付終了後も送れるように（今後開催のみ不可）
+        const isReactionDisabled = !canStamp(status);
         stampHtml += `
           <div class="reaction-section">
             <div class="section-title" style="text-align:center;">✨ 心の動きを記録</div>
@@ -1233,9 +1267,9 @@
       const event = masterEvents[eventId];
       const bookedDateRaw = userBookings[eventId];
       const formattedDateOnly = formatDateWithDay(bookedDateRaw);
-      const status = event.status || "受付中";
+      const status = normalizeStatus(event.status);
       const stampIcon = event.stampIcon || '🎬';
-      const isDisabled = (status === "今後開催" || status === "受付終了");
+      const isDisabled = !canBook(status); // 予約は「受付中」のときだけ可能
       const price = Number(event.price) || 0;
       
       const stampedCount = getSeasonStampCount(event.season);
@@ -1250,7 +1284,7 @@
           const members = eventBookings.filter(b => formatDateOnly(b.selectedDate) === formattedDate).map(b => b.displayName);
           const count = members.length;
           const accordionId = `acc-${eventId}-${idx}`;
-          const buttonHtml = (status === "受付中" && count > 0) ? `<button class="member-toggle-btn" onclick="toggleAccordion('${accordionId}')">👥 参加者 (${count}人) <span id="arrow-${accordionId}">▾</span></button>` : `<span class="member-toggle-btn empty">👤 参加者なし</span>`;
+          const buttonHtml = (status === STATUS_OPEN && count > 0) ? `<button class="member-toggle-btn" onclick="toggleAccordion('${accordionId}')">👥 参加者 (${count}人) <span id="arrow-${accordionId}">▾</span></button>` : `<span class="member-toggle-btn empty">👤 参加者なし</span>`;
           const memberTagsHtml = members.map(m => `<span class="member-tag">👤 ${escapeHtml(m)}</span>`).join('');
           return `
             <div class="date-row-item">
@@ -1288,7 +1322,7 @@
           actionButtonsHtml = `<button id="booking-btn-${eventId}" onclick="confirmBookingPrompt('${eventId}')">この日程で予約する</button>`;
         }
       } else {
-        actionButtonsHtml = `<button disabled style="background-color: #cbd5e0;">受付終了</button>`;
+        actionButtonsHtml = `<button disabled style="background-color: #cbd5e0;">${status === STATUS_UPCOMING ? '予約受付前' : '受付終了'}</button>`;
       }
 
       const bookingCard = document.createElement("div");
@@ -1390,7 +1424,9 @@
       const res = await sendPost({ action: "CHECK_STAMP", eventId, answer: val });
       hideProcessing();
       if (res.ok) { alert(res.already ? "既に獲得済みです" : "🎉 正解！スタンプGET！"); resetToInitialLoading(); await loadStatus(); }
-      else { alert("❌ 残念！不正解です。"); }
+      // ★修正：以前はどんなエラーでも「不正解」と表示していた → 不正解以外は理由をそのまま表示
+      else if (res.error === "正解が一致しません") { alert("❌ 残念！不正解です。"); }
+      else { alert("⚠️ スタンプを獲得できませんでした\n" + (res.error || "通信エラーが発生しました")); }
     }
 
     async function saveEventMaster(eventId) {
@@ -1400,12 +1436,17 @@
       const date1 = document.getElementById(`edit-date1-${eventId}`).value.trim();
       const date2 = document.getElementById(`edit-date2-${eventId}`).value.trim();
       const date3 = document.getElementById(`edit-date3-${eventId}`).value.trim();
-      
+      const status = document.getElementById(`edit-status-${eventId}`).value;
+      const catchphrase = document.getElementById(`edit-catchphrase-${eventId}`).value.trim();
+      const question = document.getElementById(`edit-question-${eventId}`).value.trim();
+      const answer = document.getElementById(`edit-answer-${eventId}`).value.trim(); // 空欄ならGAS側で「変更なし」
+
+      // ※ここで送らない項目（PayPayリンク・画像URL・スタンプアイコン）はGAS側で現状維持されます
       showProcessing("更新中...");
-      const res = await sendPost({ action: "UPDATE_EVENT_MASTER", eventId, name, season, price, date1, date2, date3 });
+      const res = await sendPost({ action: "UPDATE_EVENT_MASTER", eventId, name, status, season, price, date1, date2, date3, catchphrase, question, answer });
       hideProcessing();
       if (res.ok) { alert("更新完了！"); resetToInitialLoading(); await loadStatus(); }
-      else { alert("更新エラー"); }
+      else { alert("更新エラー: " + (res.error || "")); }
     }
 
     async function sendMultipleReactions(eventId) {
@@ -1415,7 +1456,7 @@
       const res = await sendPost({ action: "REACTION", eventId, reactions: Array.from(set) });
       hideProcessing();
       if (res.ok) { alert("送信しました！"); set.clear(); resetToInitialLoading(); await loadStatus(); }
-      else { alert("送信エラー"); }
+      else { alert("送信エラー: " + (res.error || "")); }
     }
 
     async function sendPost(payload) {
