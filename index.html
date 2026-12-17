@@ -238,6 +238,10 @@
     .skel-today { height: 230px; border-radius: 22px; }
     .skel-stamps { height: 120px; }
     .skel-tile { height: 116px; }
+    .boot-progress { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 6px; }
+    .boot-pct { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 26px; color: var(--gold-text); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+    .boot-bar { width: 72%; height: 4px; border-radius: 2px; background: var(--line-soft); overflow: hidden; }
+    .boot-bar i { display: block; height: 100%; width: 0; border-radius: 2px; background: linear-gradient(90deg, var(--gold-dark), var(--gold)); }
     @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
     /* ===== 下に引っぱって再読み込み ===== */
@@ -292,12 +296,13 @@
     </header>
     <main id="view">
       <div class="skel-wrap" aria-busy="true">
+        <div class="boot-progress" id="boot-progress"><div class="boot-pct" id="boot-pct">0%</div><div class="boot-bar"><i id="boot-bar"></i></div></div>
+        <div id="boot-text" class="small muted center">アプリを準備しています...</div>
+        <div id="boot-error"></div>
         <div class="skel skel-today"></div>
         <div class="skel skel-stamps"></div>
         <div class="skel skel-tile"></div>
         <div class="skel skel-tile"></div>
-        <div id="boot-text" class="small muted center">アプリを準備しています...</div>
-        <div id="boot-error"></div>
       </div>
     </main>
   </div>
@@ -339,6 +344,35 @@
     let seasonRowReady = false;   // シーズンのタブを一度表示したか（2回目以降はなめらかに動かす）
     let modalCoupon = null;       // 予約確認で選んだクーポンの有無
     let audioCtx = null;          // 効果音用（タップしたときに準備する）
+
+    /* ============================================================
+     * 読み込み中のパーセンテージ（演出）
+     *  はじめは速く、だんだんゆっくり 99% に近づき続ける。読み込みが終わったら 100% にして画面を出す
+     * ============================================================ */
+    let bootP = 0, bootRaf = null, bootDone = false;
+    function drawBoot() {
+      const t = document.getElementById("boot-pct"), b = document.getElementById("boot-bar");
+      if (t) t.textContent = Math.floor(bootP) + "%";
+      if (b) b.style.width = bootP + "%";
+    }
+    (function bootTick() {
+      if (bootDone) return;
+      bootP = Math.min(99.9, bootP + (99.9 - bootP) * 0.012 + 0.004);
+      drawBoot();
+      bootRaf = requestAnimationFrame(bootTick);
+    })();
+    function finishBoot() {
+      return new Promise(resolve => {
+        bootDone = true; cancelAnimationFrame(bootRaf);
+        const from = bootP, t0 = performance.now();
+        (function step(now) {
+          const k = Math.min(1, (now - t0) / 350);
+          bootP = from + (100 - from) * k; drawBoot();
+          if (k < 1) requestAnimationFrame(step); else setTimeout(resolve, 150);
+        })(t0);
+      });
+    }
+    function stopBoot() { bootDone = true; cancelAnimationFrame(bootRaf); document.getElementById("boot-progress")?.remove(); }
 
     /* ============================================================
      * 小さな道具
@@ -492,6 +526,7 @@
       D = res;
       D.userStamps = D.userStamps || []; D.userReacted = D.userReacted || []; D.allBookings = D.allBookings || []; D.reactions = D.reactions || {};
       if (!season || !seasonsSorted().includes(season)) season = pickDefaultSeason();
+      if (!silent && !bootDone) await finishBoot(); // 初回だけ 100% まで進めてから画面を出す
       document.getElementById("user-display").textContent = `${me.displayName} さん${D.isAdmin ? "（管理者）" : ""}`;
       render();
       return true;
@@ -539,6 +574,7 @@
       document.getElementById("boot-text").textContent = "";
       document.getElementById("boot-error").innerHTML = `<div class="error-box">${esc(msg)}</div>`;
       document.querySelectorAll(".skel").forEach(el => el.remove()); // 骨組みを消してエラーだけ見せる
+      stopBoot();
     }
 
     /* ============================================================
