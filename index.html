@@ -1246,7 +1246,8 @@
       if (act === "sheet-bg") { if (!e.target.closest(".sheet")) closeSheet(); return; } // シートの外（暗い所）をタップで閉じる
       e.preventDefault();
 
-      if (act === "tab") { tab = el.dataset.tab; closeSheet(); render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+      if (act === "theme") { cycleTheme(); }
+      else if (act === "tab") { tab = el.dataset.tab; closeSheet(); render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
       else if (act === "season") { season = el.dataset.season; adminEventId = null; render(); }
       else if (act === "sheet") openSheet(id, el.dataset.focus);
       else if (act === "close") closeSheet();
