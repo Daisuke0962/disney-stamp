@@ -202,6 +202,36 @@
     /* スタンプを押した瞬間の演出 */
     @keyframes stampIn { 0% { transform: scale(2.4) rotate(-25deg); opacity: 0; } 60% { transform: scale(0.9) rotate(4deg); opacity: 1; } 100% { transform: scale(1) rotate(-8deg); } }
     .stamp-in { animation: stampIn .7s cubic-bezier(.2,1.4,.4,1) both; }
+    /* 上映までのカウントダウン */
+    .b-count { background: var(--wine-soft); border: 1px solid #C79AA2; color: var(--wine); }
+    /* クーポン */
+    .coupon { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; }
+    .coupon-check { display: flex; align-items: center; gap: 10px; justify-content: center; font-size: 15px; padding: 10px 12px; border-radius: 12px; background: #F6EEDF; border: 1px solid var(--line); text-align: left; }
+    .coupon-check input { width: 20px; height: 20px; accent-color: var(--green); }
+    /* 金の粉（スタンプを押した瞬間） */
+    .dust { position: fixed; inset: 0; z-index: 350; pointer-events: none; }
+    /* 全作品をめぐったときの特別演出 */
+    .finale { position: fixed; inset: 0; z-index: 360; background: radial-gradient(circle at 50% 40%, #2E4A40 0%, #142520 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center; color: var(--on-dark); animation: fadeIn .5s ease both; }
+    .finale .gate { position: relative; width: 180px; height: 240px; perspective: 700px; }
+    .finale .glow { position: absolute; inset: 6px; border-radius: 90px 90px 6px 6px; background: radial-gradient(circle at 50% 45%, #FFF6DA 0%, #F1D79C 35%, #DCC089 70%); box-shadow: 0 0 60px 20px rgba(241,215,156,.55); display: flex; align-items: center; justify-content: center; color: var(--wine); }
+    .finale .leaf { position: absolute; top: 0; bottom: 0; width: 50%; background: linear-gradient(160deg, #E7CD92, #B08A48); border: 2px solid #8A6A30; box-shadow: inset 0 0 0 5px #DCC089, inset 0 0 0 6px #8A6A30; animation-duration: 1.6s; animation-delay: .5s; animation-fill-mode: both; animation-timing-function: cubic-bezier(.6,.05,.3,1); }
+    .finale .leaf.l { left: 0; border-radius: 90px 0 0 6px; transform-origin: left center; animation-name: openL; }
+    .finale .leaf.r { right: 0; border-radius: 0 90px 6px 0; transform-origin: right center; animation-name: openR; }
+    .finale .leaf i { position: absolute; top: 52%; width: 8px; height: 8px; border-radius: 50%; background: #6B4E1E; }
+    .finale .leaf.l i { right: 10px; } .finale .leaf.r i { left: 10px; }
+    .finale .msg { animation: rise .8s ease 1.6s both; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+    .finale .btn { max-width: 240px; animation: rise .8s ease 2s both; }
+    @keyframes openL { to { transform: rotateY(-108deg); } }
+    @keyframes openR { to { transform: rotateY(108deg); } }
+    @keyframes fadeIn { from { opacity: 0; } }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+    /* 鑑賞記録 */
+    .rec-sum { display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; padding: 18px 8px; }
+    .rec-sum b { display: block; font-size: 30px; line-height: 1.2; color: var(--wine); }
+    .rec-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line-soft); width: 100%; background: none; border-left: 0; border-right: 0; border-bottom: 0; text-align: left; }
+    .rec-row:first-child { border-top: none; }
+    .meter { height: 8px; border-radius: 4px; background: #E5D8BF; overflow: hidden; }
+    .meter i { display: block; height: 8px; border-radius: 4px; background: var(--gold-dark); }
     .boot { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 20px; }
     .error-box { background: var(--wine-soft); color: var(--wine); border-radius: 14px; padding: 14px 16px; font-size: 14px; }
   </style>
@@ -261,6 +291,8 @@
     const expanded = new Set();   // 参加者を全員表示中の日程（"eventId|日付"）
     let justStamped = null;       // 今押したスタンプ（演出用）
     let seasonRowReady = false;   // シーズンのタブを一度表示したか（2回目以降はなめらかに動かす）
+    let modalCoupon = null;       // 予約確認で選んだクーポンの有無
+    let audioCtx = null;          // 効果音用（タップしたときに準備する）
 
     /* ============================================================
      * 小さな道具
@@ -358,6 +390,26 @@
       return future[0] || list[list.length - 1] || "";
     }
 
+    // ---- 割引クーポン ----
+    function couponOff() { return Number(D.couponDiscount) || 100; }
+    function canCoupon(ev) { return !!(ev && ev.payPayLinkDiscount && (Number(ev.price) || 0) > 0); }
+    // その予約で支払う金額（クーポン利用なら値引き後）
+    function priceOf(ev, b) { const p = Number(ev.price) || 0; return b && b.useCoupon && canCoupon(ev) ? Math.max(0, p - couponOff()) : p; }
+    function payLinkOf(ev, b) { return b && b.useCoupon && canCoupon(ev) ? ev.payPayLinkDiscount : ev.payPayLink; }
+
+    // ---- 上映までのカウントダウン（予約していれば自分の日程、なければ次の上映日）----
+    function countdownBadge(id) {
+      const ev = D.events[id];
+      const t = today0();
+      const b = myBooking(id);
+      let d = b ? parseDate(b.date) : null;
+      if (!d) d = evDates(ev).find(x => day0(x) >= t) || null;
+      if (!d || day0(d) < t || ev.status === STATUS_UPCOMING && !b) return "";
+      const n = Math.round((day0(d) - t) / 86400000);
+      if (n > 30) return "";
+      return `<span class="badge b-count">${n === 0 ? "今日" : n === 1 ? "明日" : `あと${n}日`}</span>`;
+    }
+
     function doorHtml(id, w, h) {
       const ev = D.events[id];
       const inner = ev.imageUrl
@@ -429,7 +481,11 @@
           <div class="row"><button class="btn btn-line" id="m-no">やめておく</button><button class="btn ${danger ? "btn-danger" : "btn-green"}" id="m-ok">${esc(okLabel)}</button></div>
         </div></div>`;
         root.querySelector("#m-no").onclick = () => { root.innerHTML = ""; resolve(false); };
-        root.querySelector("#m-ok").onclick = () => { root.innerHTML = ""; resolve(true); };
+        root.querySelector("#m-ok").onclick = () => {
+          const cb = root.querySelector("#m-coupon");
+          modalCoupon = cb ? cb.checked : null; // クーポンのチェック（ある場合だけ）
+          root.innerHTML = ""; resolve(true);
+        };
       });
     }
     function bootError(msg) {
@@ -445,7 +501,7 @@
       // シーズン切り替え
       const list = seasonsSorted();
       const cur = seasonLabelOf(today0());
-      document.getElementById("season").classList.toggle("hidden", tab === "admin" || list.length === 0);
+      document.getElementById("season").classList.toggle("hidden", tab === "admin" || tab === "records" || list.length === 0);
       const row = document.getElementById("season-row");
       const prevLeft = row.scrollLeft;
       row.innerHTML = list.map(s => {
@@ -457,7 +513,7 @@
       // 選んだタブを真ん中へ（前の位置から、なめらかに移動）
       row.scrollLeft = prevLeft;
       const onTab = row.querySelector(".season-tab.on");
-      if (onTab && tab !== "admin") {
+      if (onTab && tab !== "admin" && tab !== "records") {
         row.scrollTo({ left: onTab.offsetLeft - (row.clientWidth - onTab.offsetWidth) / 2, behavior: seasonRowReady ? "smooth" : "auto" });
         seasonRowReady = true;
       }
@@ -466,7 +522,8 @@
       const hasStampTask = computeTasks().some(t => t.type === "quiz");
       const tabs = [
         ["home", "ホーム", '<path d="M4 21V11a8 8 0 0 1 16 0v10z"/><path d="M9 21v-6a3 3 0 0 1 6 0v6"/>'],
-        ["stamps", "スタンプ", '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5.5"/><path d="M10 12l1.5 1.5 3-3"/>']
+        ["stamps", "スタンプ", '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="5.5"/><path d="M10 12l1.5 1.5 3-3"/>'],
+        ["records", "きろく", '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/><path d="M9 8h6"/>']
       ];
       if (D.isAdmin) tabs.push(["admin", "管理", '<path d="M12 3l2.2 4.6 5 .7-3.6 3.5.9 5L12 14.4 7.5 16.8l.9-5L4.8 8.3l5-.7z"/><path d="M8 21h8"/>']);
       document.getElementById("tabbar").classList.remove("hidden");
@@ -475,7 +532,7 @@
       ).join("");
 
       const view = document.getElementById("view");
-      view.innerHTML = tab === "home" ? renderHome() : tab === "stamps" ? renderStamps() : renderAdmin();
+      view.innerHTML = tab === "home" ? renderHome() : tab === "stamps" ? renderStamps() : tab === "records" ? renderRecords() : renderAdmin();
       if (openSheetId) renderSheet();
     }
 
@@ -536,10 +593,10 @@
 
       let title = "", sub = "", body = "";
       if (main.type === "pay") {
-        const price = Number(ev.price) || 0;
+        const price = priceOf(ev, b);
         title = `「${esc(ev.name)}」の<br>参加費を支払う`; sub = `${when} ・ ${yen(price)}`;
         body = `<div class="infobox"><div class="h">お支払いのご案内</div>
-            <div style="display:flex;justify-content:space-between"><span>参加費（PayPay）</span><b>${yen(price)}</b></div>
+            <div style="display:flex;justify-content:space-between"><span>参加費（PayPay）${b.useCoupon && canCoupon(ev) ? "・クーポン利用" : ""}</span><b>${yen(price)}</b></div>
             <div class="small" style="color:var(--on-dark-muted)">送金時のメッセージ欄に「LINEのお名前」を入れてください。確認できたらLINEでお知らせします。</div></div>
           ${prepBox}
           ${ev.payPayLink ? `<button class="btn btn-gold" data-act="pay" data-id="${esc(main.id)}">PayPayで支払う（${yen(price)}）</button>` : `<div class="small center" style="color:var(--on-dark-muted)">支払いリンクは準備中です</div>`}
@@ -612,6 +669,8 @@
         else if (b) badges.push('<span class="badge b-mine">予約済み</span>');
         else if (ev.status !== STATUS_OPEN && lastDate(ev) && day0(lastDate(ev)) < today0()) badges.push('<span class="badge b-missed">不参加</span>');
         if ((Number(ev.price) || 0) === 0) badges.push('<span class="badge b-free">無料</span>');
+        const cd = countdownBadge(id);
+        if (cd) badges.push(cd);
         const f = firstDate(ev);
         const n = ev.dates.length;
         const dateText = f ? `${fmt(ev.dates.find(d => parseDate(d) && parseDate(d).getTime() === f.getTime()), false)}${n > 1 ? ` ほか${n - 1}日程` : ""}` : "日程未定";
@@ -728,11 +787,148 @@
             </svg>
             <div class="start" style="left:${startP.x - 23}px;top:${startP.y - 66}px"><span class="latin" style="color:var(--gold);font-size:12px">start</span></div>
             ${stops}
-            <div class="goal ${complete ? "gold" : ""}" style="left:${goalP.x - 36}px;top:${goalP.y - 16}px"><div>${STAR}<span class="latin" style="color:inherit;font-size:14px">Fin</span></div></div>
+            <div class="goal ${complete ? "gold" : ""}" style="left:${goalP.x - 36}px;top:${goalP.y - 16}px${complete ? ";cursor:pointer" : ""}" ${complete ? `data-act="finale" data-season="${esc(season)}"` : ""}><div>${STAR}<span class="latin" style="color:inherit;font-size:14px">Fin</span></div></div>
           </div>
-          <div class="small muted center" style="padding:0 28px;line-height:1.7">${complete ? "おめでとうございます！全作品をめぐり、金の扉がひらきました。" : "全作品をめぐると、扉が金色に開きます。"}</div>
+          <div class="small muted center" style="padding:0 28px;line-height:1.7">${complete ? "おめでとうございます！全作品をめぐり、金の扉がひらきました。<br>（扉をタップすると、もう一度見られます）" : "全作品をめぐると、扉が金色に開きます。"}</div>
         </section>
         ${others ? `<section class="section"><h2 style="margin:0;font-size:18px;letter-spacing:0.08em">ほかのシーズン</h2>${others}</section>` : ""}`;
+    }
+
+    /* ============================================================
+     * 鑑賞記録（自分がこれまでに観た作品）
+     * ============================================================ */
+    function watchedList() {
+      const t = today0();
+      const map = {};
+      D.userStamps.forEach(s => { if (D.events[s.eventId]) map[s.eventId] = { id: s.eventId, d: null, stamp: s }; });
+      Object.entries(D.userBookings).forEach(([id, b]) => {
+        const ev = D.events[id]; if (!ev) return;
+        const d = parseDate(b.date) || firstDate(ev);
+        if (d && day0(d) <= t) map[id] = Object.assign(map[id] || { id, stamp: null }, { d });
+      });
+      return Object.values(map).map(x => ({ ...x, d: x.d || firstDate(D.events[x.id]) || (x.stamp && x.stamp.time ? new Date(x.stamp.time) : null) }))
+        .sort((a, b) => ((b.d || 0) - (a.d || 0)));
+    }
+    function renderRecords() {
+      const list = watchedList();
+      const stamps = D.userStamps.filter(s => D.events[s.eventId]).length;
+      const first = list.length ? list[list.length - 1].d : null;
+      const seasons = seasonsSorted().filter(s => seasonEvents(s).some(id => { const f = firstDate(D.events[id]); return f && day0(f) <= today0(); }));
+      const seasonRows = seasons.slice().reverse().map(s => {
+        const ids = seasonEvents(s);
+        const seen = list.filter(x => (D.events[x.id].season || "未設定") === s);
+        const got = ids.filter(id => stampOf(id)).length;
+        return `<button class="rec-row" data-act="season-go" data-season="${esc(s)}"><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;justify-content:space-between"><b class="small">${esc(s)}</b><span class="small">${seen.length} / ${ids.length} 作品${got === ids.length && ids.length ? ' <span style="color:var(--gold-dark)">★</span>' : ""}</span></div>
+            <div class="meter"><i style="width:${ids.length ? Math.round(seen.length / ids.length * 100) : 0}%"></i></div></div><span class="muted">›</span></button>`;
+      }).join("");
+      const rows = list.map(x => {
+        const ev = D.events[x.id];
+        return `<button class="rec-row" data-act="sheet" data-id="${esc(x.id)}">${doorHtml(x.id, 40, 56)}
+          <div style="flex:1;min-width:0"><b style="font-size:15px">${esc(ev.name)}</b><div class="tiny muted">${x.d ? esc(fmt(`${x.d.getFullYear()}/${x.d.getMonth() + 1}/${x.d.getDate()}`, false)) : ""} ・ ${esc(ev.season || "")}</div></div>
+          ${x.stamp ? `<div class="seal seal-sm" style="width:40px;height:40px"><span class="seal-icon" style="font-size:18px">${esc(stampIcon(x.id))}</span></div>` : '<span class="tiny muted">スタンプなし</span>'}</button>`;
+      }).join("");
+      return `<div class="section-title" style="margin-top:6px"><div class="latin">Mon carnet</div><h2>鑑賞記録</h2>${ORNAMENT}</div>
+        <section class="card rec-sum" style="margin-top:14px"><div><b>${list.length}</b><span class="tiny muted">観た作品</span></div><div><b>${stamps}</b><span class="tiny muted">スタンプ</span></div><div><b>${D.userReacted.length}</b><span class="tiny muted">送った感想</span></div></section>
+        ${first ? `<div class="small muted center" style="margin-top:10px">はじめての参加：${first.getFullYear()}年${first.getMonth() + 1}月${first.getDate()}日</div>` : ""}
+        ${seasonRows ? `<section class="section"><h2 style="margin:0;font-size:18px;letter-spacing:0.08em">シーズンごと</h2><div class="card">${seasonRows}</div></section>` : ""}
+        <section class="section"><h2 style="margin:0;font-size:18px;letter-spacing:0.08em">観た作品</h2>
+          ${rows ? `<div class="card">${rows}</div>` : '<div class="small muted">まだ記録はありません。上映会に参加すると、ここに観た作品が並びます。</div>'}</section>`;
+    }
+
+    /* ============================================================
+     * スタンプの演出（金の粉・音・振動）と全作品制覇の特別演出
+     *  音：Web Audio で鳴らすので音声ファイルも許可も不要（マナーモード中は鳴らないことがあります）
+     *  振動：Android のみ（iPhone は仕組み上振動できません）。許可は不要
+     * ============================================================ */
+    function unlockAudio() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      } catch (e) { audioCtx = null; }
+    }
+    function tone(freq, start, dur, type, vol) {
+      if (!audioCtx) return;
+      const t0 = audioCtx.currentTime + start;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || "sine"; o.frequency.setValueAtTime(freq, t0);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol || 0.25, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(audioCtx.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+    }
+    function playStampSound() {
+      if (!audioCtx) return;
+      // ハンコの「ポン」：低い音が素早く下がる
+      const t0 = audioCtx.currentTime;
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(220, t0); o.frequency.exponentialRampToValueAtTime(70, t0 + 0.15);
+      g.gain.setValueAtTime(0.6, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
+      o.connect(g); g.connect(audioCtx.destination); o.start(t0); o.stop(t0 + 0.25);
+      // キラキラ
+      [1568, 2093, 2637].forEach((f, i) => tone(f, 0.12 + i * 0.07, 0.35, "triangle", 0.12));
+    }
+    function playFanfare() {
+      [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.16, 0.5, "triangle", 0.18));
+      [1047, 1319, 1568].forEach(f => tone(f, 0.75, 1.4, "sine", 0.1));
+    }
+    function buzz(pattern) { try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {} }
+
+    // 金の粉を (x, y) から舞わせる
+    function goldDust(x, y, count, spread) {
+      const c = document.createElement("canvas");
+      c.className = "dust"; c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio;
+      document.body.appendChild(c);
+      const ctx = c.getContext("2d"); ctx.scale(devicePixelRatio, devicePixelRatio);
+      const colors = ["#F6E3A8", "#DCC089", "#B08A48", "#FFF6DA", "#E7C98A"];
+      const ps = Array.from({ length: count || 70 }, () => {
+        const a = Math.random() * Math.PI * 2, v = (spread || 5) * (0.4 + Math.random());
+        return { x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 2.5, r: 1.2 + Math.random() * 2.6, c: colors[Math.random() * colors.length | 0], star: Math.random() < 0.25, life: 1 };
+      });
+      let last = performance.now();
+      (function frame(now) {
+        const dt = Math.min(2, (now - last) / 16.7); last = now;
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        let alive = 0;
+        ps.forEach(p => {
+          p.vy += 0.12 * dt; p.vx *= 0.985; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= 0.012 * dt;
+          if (p.life <= 0) return;
+          alive++;
+          ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c;
+          if (p.star) { ctx.beginPath(); for (let k = 0; k < 4; k++) { const ang = k * Math.PI / 2; ctx.lineTo(p.x + Math.cos(ang) * p.r * 2.4, p.y + Math.sin(ang) * p.r * 2.4); ctx.lineTo(p.x + Math.cos(ang + Math.PI / 4) * p.r * 0.7, p.y + Math.sin(ang + Math.PI / 4) * p.r * 0.7); } ctx.fill(); }
+          else { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); }
+        });
+        if (alive) requestAnimationFrame(frame); else c.remove();
+      })(last);
+    }
+
+    // スタンプを押した瞬間：ハンコが落ちるタイミングで 粉・音・振動
+    function celebrateStamp() {
+      const el = document.querySelector(".stamp-in");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => {
+        const r = (document.querySelector(".stamp-in") || document.body).getBoundingClientRect();
+        goldDust(r.left + r.width / 2, r.top + r.height / 2, 80, 6);
+        playStampSound();
+        buzz([40, 60, 90]);
+      }, 650);
+    }
+
+    // 全作品をめぐったときの特別演出
+    function showFinale(s) {
+      const ids = seasonEvents(s);
+      const div = document.createElement("div");
+      div.className = "finale";
+      div.innerHTML = `<div class="latin" style="color:var(--gold);font-size:18px;animation:rise .8s ease both">Félicitations</div>
+        <div class="gate"><div class="glow"><svg width="54" height="54" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.6 6.2 6.7.6-5.1 4.4 1.5 6.6L12 16.3 6.3 19.8l1.5-6.6L2.7 8.8l6.7-.6z"/></svg></div>
+          <div class="leaf l"><i></i></div><div class="leaf r"><i></i></div></div>
+        <div class="msg"><div style="font-size:24px;font-weight:700;letter-spacing:0.08em">金の扉がひらきました</div>
+          <div class="small" style="color:var(--on-dark-muted)">${esc(s)} の全${ids.length}作品をめぐりました。<br>ご参加、本当にありがとうございました！</div>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:4px">${ids.map(id => `<div class="seal seal-sm" style="width:40px;height:40px"><span class="seal-icon" style="font-size:18px">${esc(stampIcon(id))}</span></div>`).join("")}</div></div>
+        <button class="btn btn-gold" data-act="finale-close">閉じる</button>`;
+      document.body.appendChild(div);
+      playFanfare();
+      buzz([60, 80, 60, 80, 200]);
+      setTimeout(() => goldDust(innerWidth / 2, innerHeight * 0.38, 140, 8), 1300);
+      setTimeout(() => goldDust(innerWidth / 2, innerHeight * 0.38, 90, 6), 1900);
     }
 
     /* ============================================================
@@ -764,7 +960,7 @@
       if (price === 0) badges.push('<span class="badge b-free">無料</span>');
 
       const payLine = price > 0
-        ? `参加費 ${yen(price)}${b ? ` ・ 支払い：<b style="color:${b.isPaid ? "var(--ok)" : "var(--wine)"}">${b.isPaid ? "支払い済み" : "未払い"}</b>` : ""}`
+        ? `参加費 ${yen(price)}${b && b.useCoupon && canCoupon(ev) ? `（クーポン利用で${yen(priceOf(ev, b))}）` : ""}${b ? ` ・ 支払い：<b style="color:${b.isPaid ? "var(--ok)" : "var(--wine)"}">${b.isPaid ? "支払い済み" : "未払い"}</b>` : ""}`
         : "参加費 無料";
 
       const dateRows = (ev.dates || []).map(d => {
@@ -792,10 +988,12 @@
       const confirmHtml = (b && price === 0) ? (b.confirmed
         ? '<div class="small" style="color:var(--ok);font-weight:700">参加確認済み。当日お待ちしています。</div>'
         : `<button class="btn btn-green" data-act="confirm" data-id="${esc(id)}">準備OK・参加します</button>`) : "";
-      const payBtn = (b && price > 0 && !b.isPaid && ev.payPayLink) ? `<button class="btn btn-gold" data-act="pay" data-id="${esc(id)}">PayPayで支払う（${yen(price)}）</button><div class="tiny muted">送金時のメッセージ欄に「LINEのお名前」を入れてください。</div>` : "";
-      const prepHtml = (prep.length || confirmHtml || payBtn) ? `<section class="section" style="margin:0"><h2 style="margin:0;font-size:18px;letter-spacing:0.08em">参加確認</h2>
+      const couponRow = (b && !b.isPaid && canCoupon(ev)) ? `<div class="card coupon"><div><b class="small">割引クーポン（${yen(couponOff())}引き）</b><div class="tiny muted">${b.useCoupon ? "利用する設定です" : "利用しない設定です"}</div></div>
+          <button class="pill ${b.useCoupon ? "paid" : "unpaid"}" style="min-width:110px" data-act="coupon" data-id="${esc(id)}" data-val="${b.useCoupon ? "0" : "1"}">${b.useCoupon ? "使う" : "使わない"}</button></div>` : "";
+      const payBtn = (b && price > 0 && !b.isPaid && payLinkOf(ev, b)) ? `<button class="btn btn-gold" data-act="pay" data-id="${esc(id)}">PayPayで支払う（${yen(priceOf(ev, b))}）</button><div class="tiny muted">送金時のメッセージ欄に「LINEのお名前」を入れてください。</div>` : "";
+      const prepHtml = (prep.length || confirmHtml || payBtn || couponRow) ? `<section class="section" style="margin:0"><h2 style="margin:0;font-size:18px;letter-spacing:0.08em">参加確認</h2>
           ${prep.length ? `<div class="card" style="padding:14px 16px"><b class="small">用意するもの</b><ul style="margin:6px 0 0;padding-left:18px;line-height:1.8">${prep.map(p => `<li>${esc(p)}</li>`).join("")}</ul></div>` : ""}
-          ${payBtn}${confirmHtml}</section>` : "";
+          ${couponRow}${payBtn}${confirmHtml}</section>` : "";
 
       // 当日クイズ（予約した人だけに表示）
       let quizHtml = "";
@@ -883,7 +1081,7 @@
       const groups = {};
       bks.forEach(x => { const k = dateKey(x.selectedDate); (groups[k] = groups[k] || { label: x.selectedDate, list: [] }).list.push(x); });
       const groupHtml = Object.values(groups).map(gp => `<div class="small" style="font-weight:700;margin-top:6px">${esc(fmt(gp.label))} ・ ${gp.list.length}人</div>
-        <div class="card">${gp.list.map(x => `<div class="list-row"><div><b>${esc(x.displayName)}</b><div class="tiny muted">${price > 0 ? yen(price) : (x.confirmed ? "参加確認済み" : "参加確認まだ")}</div></div>
+        <div class="card">${gp.list.map(x => `<div class="list-row"><div><b>${esc(x.displayName)}</b><div class="tiny muted">${price > 0 ? `${yen(priceOf(ev, x))}${x.useCoupon && canCoupon(ev) ? "（クーポン）" : ""}` : (x.confirmed ? "参加確認済み" : "参加確認まだ")}</div></div>
           ${price > 0 ? `<button class="pill ${x.isPaid ? "paid" : "unpaid"}" data-act="paid" data-row="${x.row}" data-id="${esc(id)}" data-val="${x.isPaid ? "0" : "1"}">${x.isPaid ? "支払い済み" : "未払い"}</button>` : ""}</div>`).join("")}</div>`).join("")
         || '<div class="small muted">まだ予約はありません。</div>';
 
@@ -893,13 +1091,61 @@
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn btn-green btn-slim" data-act="grant" data-row="${f.row}">スタンプを付与</button><button class="btn btn-line btn-slim" data-act="resolve" data-row="${f.row}">確認済みにする</button></div></div>`).join("")
         || '<div class="small muted">確認が必要な記録はありません。</div>';
 
+      // 未払いの人（全作品・上映日が早い順）
+      const unpaid = D.admin.bookings
+        .filter(x => !x.isPaid && D.events[x.eventId] && (Number(D.events[x.eventId].price) || 0) > 0)
+        .map(x => ({ ...x, d: parseDate(x.selectedDate) }))
+        .sort((a, b2) => ((a.d || Infinity) - (b2.d || Infinity)));
+      const unpaidHtml = unpaid.length ? `<div class="card">${unpaid.map(x => {
+          const e2 = D.events[x.eventId];
+          const past = x.d && day0(x.d) < today0();
+          return `<div class="list-row"><div style="min-width:0"><b>${esc(x.displayName)}</b>
+            <div class="tiny muted">${esc(e2.name)} ・ ${esc(fmt(x.selectedDate, false))} ・ ${yen(priceOf(e2, x))}${past ? ' ・ <b style="color:var(--wine)">上映済み</b>' : ""}</div></div>
+            <button class="pill unpaid" data-act="paid" data-row="${x.row}" data-id="${esc(x.eventId)}" data-val="1">未払い</button></div>`;
+        }).join("")}</div><div class="tiny muted">「未払い」を押すと支払い済みになり、本人にお礼のLINEが届きます。</div>`
+        : '<div class="small muted">未払いの人はいません。</div>';
+
+      // 予約を追加（予約し忘れて来た人など）
+      const bookedIds = new Set(bks.map(x => x.userId));
+      const addUsers = (D.admin.users || []).filter(u => !bookedIds.has(u.userId));
+      const addHtml = `<details class="card"><summary>予約を追加 ›</summary><div>
+          <div class="tiny muted">予約し忘れて来た人などを、この作品の予約に追加します。アプリを一度でも開いたことのある人から選べます。</div>
+          <label class="field">参加者</label>
+          <select id="add-user">${addUsers.length ? `<option value="">選んでください</option>${addUsers.map(u => `<option value="${esc(u.userId)}">${esc(u.displayName)}</option>`).join("")}` : '<option value="">追加できる人がいません</option>'}</select>
+          <label class="field">日程</label>
+          <select id="add-date">${(ev.dates || []).map(d => `<option value="${esc(d)}">${esc(fmt(d))}</option>`).join("")}</select>
+          <button class="btn btn-green" style="margin-top:14px" data-act="add-booking" data-id="${esc(id)}" ${addUsers.length && ev.dates.length ? "" : "disabled"}>予約に追加する</button>
+        </div></details>`;
+
+      // シーズンの集計
+      const sIds = seasonEvents(season);
+      const sBks = D.admin.bookings.filter(x => sIds.includes(x.eventId));
+      const people = new Set(sBks.map(x => x.userId)).size;
+      const sales = sBks.filter(x => x.isPaid).reduce((t, x) => t + priceOf(D.events[x.eventId], x), 0);
+      const expected = sBks.reduce((t, x) => t + priceOf(D.events[x.eventId], x), 0);
+      const sStamps = sIds.reduce((t, x) => t + ((D.admin.eventStamps || {})[x] || 0), 0);
+      const tagSum = {};
+      sIds.forEach(x => Object.entries(D.reactions[x] || {}).forEach(([k, v]) => { const key = k.replace(/^[^\u3040-\u30ff\u4e00-\u9faf]+\s*/, "") || k; tagSum[key] = (tagSum[key] || 0) + v; }));
+      const topTags = Object.entries(tagSum).sort((a, b2) => b2[1] - a[1]).slice(0, 3);
+      const perEvent = sIds.map(x => { const n = sBks.filter(y => y.eventId === x).length; return `<div class="list-row"><span class="small">${esc(D.events[x].name)}</span><span class="small">${n}人 ・ スタンプ ${(D.admin.eventStamps || {})[x] || 0}</span></div>`; }).join("");
+      const summaryHtml = `<div class="card" style="padding:14px 6px 6px">
+          <div class="stats"><div><b>${sIds.length}</b><span class="tiny muted">上映作品</span></div><div><b>${sBks.length}</b><span class="tiny muted">のべ予約</span></div><div><b>${people}</b><span class="tiny muted">参加者</span></div><div><b>${sStamps}</b><span class="tiny muted">スタンプ</span></div></div>
+          <div class="list-row" style="margin-top:8px"><span class="small">売上（支払い済み）</span><b>${yen(sales)}</b></div>
+          <div class="list-row"><span class="small">売上の見込み（予約すべて）</span><span class="small">${yen(expected)}</span></div>
+          <div class="list-row"><span class="small">よく選ばれた感想</span><span class="small">${topTags.length ? topTags.map(([k, v]) => `${esc(k)} ${v}`).join(" ・ ") : "まだありません"}</span></div>
+          ${perEvent}
+        </div>`;
+
       // スタンプ獲得数（シーズン別・通算）
       const ranks = (D.admin.stampCounts || []).map(c => ({ ...c, s: c.bySeason[season] || 0 })).filter(c => c.s > 0 || c.total > 0).sort((a, b) => b.s - a.s || b.total - a.total);
       const rankHtml = ranks.length ? `<div class="card">${ranks.map(c => `<div class="list-row"><b>${esc(c.displayName)}</b><span class="small">${esc(season)}：<b>${c.s}</b>個 ・ 通算 ${c.total}個</span></div>`).join("")}</div>` : '<div class="small muted">まだスタンプを獲得した人はいません。</div>';
 
       return `<div class="section-title" style="margin-top:6px"><div class="latin">Régie</div><h2>管理</h2>${ORNAMENT}</div>
+        <section class="section"><h2 style="margin:0;font-size:18px">未払いの人（全作品）${unpaid.length ? `<span class="small muted" style="font-weight:400"> ・ ${unpaid.length}人</span>` : ""}</h2>${unpaidHtml}</section>
         <section class="section">
           <div style="display:flex;gap:8px;align-items:center"><span class="small muted" style="flex-shrink:0">シーズン</span><select data-act="admin-season">${seasonOpts}</select></div>
+          <div class="small" style="font-weight:700">シーズンの集計</div>${summaryHtml}
+          <div class="small" style="font-weight:700;margin-top:6px">作品ごとの管理</div>
           <div class="evchips">${chips}</div>
           <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px">
             <div class="seg" role="group" aria-label="ステータス">${[STATUS_OPEN, STATUS_UPCOMING, STATUS_CLOSED].map(s => `<button class="${ev.status === s ? "on" : ""}" data-act="status" data-id="${esc(id)}" data-status="${s}">${s}</button>`).join("")}</div>
@@ -911,6 +1157,7 @@
             <div class="tiny muted" style="margin-top:8px">シーズン：${esc(ev.season)}（上映日から自動で決まります）</div>
             <label class="field">参加費（無料は0）</label><input type="text" id="ed-price" value="${esc(ev.price)}">
             <label class="field">PayPayリンク</label><input type="text" id="ed-pay" value="${esc(ev.payPayLink)}">
+            <label class="field">割引用のPayPayリンク（クーポン利用時。空欄ならクーポンなし）</label><input type="text" id="ed-pay-discount" value="${esc(ev.payPayLinkDiscount)}">
             ${[0, 1, 2].map(i => `<label class="field">候補日程${"①②③"[i]}（例：2027/01/10 19:00）</label><input type="text" id="ed-date${i + 1}" value="${esc(ev.dates[i] || "")}">`).join("")}
             <label class="field">キャッチコピー</label><input type="text" id="ed-catch" value="${esc(ev.catchphrase)}">
             <label class="field">用意するもの（1行に1項目）</label><textarea id="ed-prepare">${esc(ev.prepare)}</textarea>
@@ -920,7 +1167,7 @@
             <button class="btn btn-green" style="margin-top:14px" data-act="save" data-id="${esc(id)}">更新内容を保存</button>
           </div></details>
         </section>
-        <section class="section"><h2 style="margin:0;font-size:18px">予約者${price > 0 ? "と支払い" : "と参加確認"}</h2>${price > 0 ? '<div class="tiny muted">支払い済みにすると、本人にお礼のLINEが届きます。</div>' : ""}${groupHtml}</section>
+        <section class="section"><h2 style="margin:0;font-size:18px">予約者${price > 0 ? "と支払い" : "と参加確認"}</h2>${price > 0 ? '<div class="tiny muted">支払い済みにすると、本人にお礼のLINEが届きます。</div>' : ""}${groupHtml}${addHtml}</section>
         <section class="section"><h2 style="margin:0;font-size:18px">スタンプ獲得失敗</h2>${fails}</section>
         <section class="section"><h2 style="margin:0;font-size:18px">スタンプ獲得数</h2>${rankHtml}</section>`;
     }
@@ -957,12 +1204,23 @@
       else if (act === "sheet") openSheet(id, el.dataset.focus);
       else if (act === "close") closeSheet();
       else if (act === "more") { const k = el.dataset.key; expanded.has(k) ? expanded.delete(k) : expanded.add(k); renderSheet(); }
-      else if (act === "pay") { const ev = D.events[id]; if (ev.payPayLink) openExternal(ev.payPayLink); }
+      else if (act === "pay") { const ev = D.events[id]; const url = payLinkOf(ev, myBooking(id)); if (url) openExternal(url); }
+      else if (act === "coupon") run({ action: "SET_COUPON", eventId: id, value: el.dataset.val === "1" }, el.dataset.val === "1" ? "クーポンを使う設定にしました" : "クーポンを使わない設定にしました");
+      else if (act === "season-go") { season = el.dataset.season; tab = "stamps"; render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+      else if (act === "finale") { unlockAudio(); showFinale(el.dataset.season); }
+      else if (act === "finale-close") { document.querySelector(".finale")?.remove(); }
       else if (act === "calendar") { const url = calendarUrl(D.events[id], myBooking(id).date); if (url) openExternal(url); }
       else if (act === "book") {
         const ev = D.events[id], date = el.dataset.date, b = myBooking(id);
-        const ok = await confirmBox(b ? "日程を変更しますか？" : "この日程で予約しますか？", `「${esc(ev.name)}」<br><b>${esc(fmt(date))}</b>${b ? `<br><span class="tiny muted">今の予約：${esc(fmt(b.date))}</span>` : ""}`, b ? "変更する" : "予約する");
-        if (ok) run({ action: "BOOKING", eventId: id, detail: date }, `${fmt(date)} で予約しました`);
+        const couponHtml = canCoupon(ev) && !(b && b.isPaid)
+          ? `<label class="coupon-check" style="margin-top:12px"><input type="checkbox" id="m-coupon" ${b && b.useCoupon ? "checked" : ""}><span>割引クーポンを使う（${yen(couponOff())}引き：${yen(Math.max(0, (Number(ev.price) || 0) - couponOff()))}）</span></label>` : "";
+        modalCoupon = null;
+        const ok = await confirmBox(b ? "日程を変更しますか？" : "この日程で予約しますか？", `「${esc(ev.name)}」<br><b>${esc(fmt(date))}</b>${b ? `<br><span class="tiny muted">今の予約：${esc(fmt(b.date))}</span>` : ""}${couponHtml}`, b ? "変更する" : "予約する");
+        if (ok) {
+          const payload = { action: "BOOKING", eventId: id, detail: date };
+          if (modalCoupon !== null) payload.useCoupon = modalCoupon;
+          run(payload, `${fmt(date)} で予約しました`);
+        }
       }
       else if (act === "cancel") {
         const ok = await confirmBox("予約を取り消しますか？", `「${esc(D.events[id].name)}」の予約を取り消します。`, "取り消す", true);
@@ -972,12 +1230,19 @@
       else if (act === "answer") {
         const val = (document.getElementById("quiz-input")?.value || "").trim();
         if (!val) { toast("回答を入力してください", true); return; }
+        unlockAudio(); // タップした瞬間に音の準備をしておく（あとで鳴らせるように）
         busy(true);
         const res = await api({ action: "CHECK_STAMP", eventId: id, answer: val });
         if (res.ok) {
           await load(true); busy(false);
           if (res.already) toast("既に獲得済みです");
-          else { toast("正解！スタンプを押しました"); closeSheet(); tab = "stamps"; season = D.events[id].season || season; justStamped = String(id); render(); justStamped = null; document.querySelector(".stamp-in")?.scrollIntoView({ behavior: "smooth", block: "center" }); }
+          else {
+            toast("正解！スタンプを押しました");
+            closeSheet(); tab = "stamps"; season = D.events[id].season || season; justStamped = String(id); render(); justStamped = null;
+            celebrateStamp();
+            const sids = seasonEvents(season);
+            if (sids.length && sids.every(x => stampOf(x))) setTimeout(() => showFinale(season), 2200); // 全作品をめぐった！
+          }
         } else {
           busy(false);
           toast(res.error === "正解が一致しません" ? "残念！不正解です" : (res.error || "スタンプを獲得できませんでした"), true);
@@ -999,10 +1264,17 @@
       else if (act === "status") run({ action: "UPDATE_EVENT_MASTER", eventId: id, status: el.dataset.status }, `ステータスを「${el.dataset.status}」にしました`);
       else if (act === "paid") run({ action: "ADMIN_SET_PAID", row: +el.dataset.row, eventId: id, value: el.dataset.val === "1" }, el.dataset.val === "1" ? "支払い済みにしました（お礼のLINEを送りました）" : "未払いに戻しました");
       else if (act === "grant") { if (await confirmBox("スタンプを付与しますか？", "この参加者にスタンプを付与します。", "付与する")) run({ action: "ADMIN_GRANT_STAMP", row: +el.dataset.row }, "スタンプを付与しました"); }
+      else if (act === "add-booking") {
+        const uid = document.getElementById("add-user").value, date = document.getElementById("add-date").value;
+        if (!uid) { toast("参加者を選んでください", true); return; }
+        const u = (D.admin.users || []).find(x => x.userId === uid);
+        const ok = await confirmBox("予約に追加しますか？", `${esc(u ? u.displayName : "")} さん<br>「${esc(D.events[id].name)}」 <b>${esc(fmt(date))}</b>`, "追加する");
+        if (ok) run({ action: "ADMIN_ADD_BOOKING", eventId: id, userId: uid, displayName: u ? u.displayName : "", date }, "予約に追加しました");
+      }
       else if (act === "resolve") run({ action: "ADMIN_RESOLVE_FAILURE", row: +el.dataset.row }, "確認済みにしました");
       else if (act === "save") {
         const v = k => document.getElementById(k).value.trim();
-        const payload = { action: "UPDATE_EVENT_MASTER", eventId: id, name: v("ed-name"), price: v("ed-price"), payPayLink: v("ed-pay"),
+        const payload = { action: "UPDATE_EVENT_MASTER", eventId: id, name: v("ed-name"), price: v("ed-price"), payPayLink: v("ed-pay"), payPayLinkDiscount: v("ed-pay-discount"),
           date1: v("ed-date1"), date2: v("ed-date2"), date3: v("ed-date3"), catchphrase: v("ed-catch"), prepare: document.getElementById("ed-prepare").value,
           question: v("ed-question"), answer: v("ed-answer"), imageUrl: v("ed-image") };
         run(payload, "更新しました");
@@ -1015,7 +1287,7 @@
       const settle = () => {
         clearTimeout(timer);
         timer = setTimeout(() => {
-          if (!D || tab === "admin") return;
+          if (!D || tab === "admin" || tab === "records") return;
           const center = row.scrollLeft + row.clientWidth / 2;
           let best = null, bestDist = Infinity;
           row.querySelectorAll(".season-tab").forEach(t => {
