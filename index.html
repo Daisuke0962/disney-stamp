@@ -1354,6 +1354,65 @@
     });
 
     /* ============================================================
+     * ダークモード：自動（スマホの設定に合わせる）→ 夜 → 昼 の順に切り替え
+     * ============================================================ */
+    const THEME_KEY = "mitaka_theme";
+    function themeMode() { try { return localStorage.getItem(THEME_KEY) || "auto"; } catch (e) { return "auto"; } }
+    function applyTheme() {
+      const mode = themeMode();
+      const dark = mode === "dark" || (mode === "auto" && window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.classList.toggle("dark", dark);
+      const btn = document.getElementById("theme-btn");
+      if (btn) btn.textContent = mode === "auto" ? "🌗 自動" : mode === "dark" ? "🌙 夜" : "☀ 昼";
+    }
+    function cycleTheme() {
+      const next = { auto: "dark", dark: "light", light: "auto" }[themeMode()];
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+      applyTheme();
+      toast(next === "auto" ? "スマホの設定に合わせて切り替えます" : next === "dark" ? "夜の配色にしました" : "昼の配色にしました");
+    }
+    applyTheme();
+    if (window.matchMedia) { const mq = matchMedia("(prefers-color-scheme: dark)"); mq.addEventListener ? mq.addEventListener("change", applyTheme) : mq.addListener(applyTheme); }
+
+    /* ============================================================
+     * 下に引っぱって再読み込み（画面のいちばん上で下に引く）
+     * ============================================================ */
+    (function () {
+      const ptr = document.getElementById("ptr");
+      const label = ptr.querySelector("span");
+      let startY = null, startX = 0, pull = 0, loading = false;
+      const blocked = () => !D || loading || openSheetId || document.querySelector(".modal-bg, .finale") || window.scrollY > 0;
+      document.addEventListener("touchstart", e => {
+        if (blocked() || e.target.closest(".seasons-row")) { startY = null; return; }
+        startY = e.touches[0].clientY; startX = e.touches[0].clientX; pull = 0;
+        ptr.classList.remove("back");
+      }, { passive: true });
+      document.addEventListener("touchmove", e => {
+        if (startY === null) return;
+        const dy = e.touches[0].clientY - startY, dx = e.touches[0].clientX - startX;
+        if (dy <= 0 || Math.abs(dx) > dy || window.scrollY > 0) { pull = 0; ptr.classList.remove("show"); ptr.style.transform = ""; return; }
+        pull = Math.min(dy * 0.5, 100);
+        ptr.classList.add("show");
+        ptr.style.transform = `translate(-50%, ${pull}px)`;
+        label.textContent = pull > 64 ? "はなすと更新" : "引っぱって更新";
+      }, { passive: true });
+      document.addEventListener("touchend", async () => {
+        if (startY === null) return;
+        startY = null;
+        if (pull > 64) {
+          loading = true;
+          ptr.classList.add("loading"); label.textContent = "更新中…";
+          ptr.style.transform = "translate(-50%, 70px)";
+          const ok = await load(true);
+          ptr.classList.remove("loading");
+          loading = false;
+          if (ok) toast("最新の情報にしました");
+        }
+        ptr.classList.add("back"); ptr.classList.remove("show"); ptr.style.transform = ""; pull = 0;
+      });
+    })();
+
+    /* ============================================================
      * 起動
      * ============================================================ */
     window.onload = async function () {
