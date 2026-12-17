@@ -232,6 +232,47 @@
     .rec-row:first-child { border-top: none; }
     .meter { height: 8px; border-radius: 4px; background: #E5D8BF; overflow: hidden; }
     .meter i { display: block; height: 8px; border-radius: 4px; background: var(--gold-dark); }
+        /* ===== 読み込み中の骨組み表示 ===== */
+    .skel-wrap { display: flex; flex-direction: column; gap: 14px; margin-top: 6px; }
+    .skel { border-radius: 18px; background: linear-gradient(90deg, var(--line-soft) 25%, var(--card) 50%, var(--line-soft) 75%); background-size: 200% 100%; animation: shimmer 1.4s ease-in-out infinite; }
+    .skel-today { height: 230px; border-radius: 22px; }
+    .skel-stamps { height: 120px; }
+    .skel-tile { height: 116px; }
+    @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+    /* ===== 下に引っぱって再読み込み ===== */
+    body { overscroll-behavior-y: contain; }
+    .ptr { position: fixed; top: -44px; left: 50%; transform: translate(-50%, 0); z-index: 60; display: flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(0,0,0,.18); font-size: 13px; color: var(--muted); opacity: 0; transition: opacity .2s; pointer-events: none; }
+    .ptr.show { opacity: 1; }
+    .ptr.back { transition: opacity .2s, transform .25s; }
+    .ptr .spinner { width: 18px; height: 18px; border-width: 2px; animation-play-state: paused; }
+    .ptr.loading .spinner { animation-play-state: running; }
+
+    /* ===== ダークモード（html に dark が付いたとき） ===== */
+    .theme-btn { margin-top: 2px; background: none; border: 1px solid var(--line); border-radius: 999px; padding: 2px 12px; font-size: 12px; color: var(--muted); }
+    html.dark {
+      --green: #17302A; --green2: #1F3B33; --green-line: #3E5A51;
+      --gold-text: #D8B878; --wine: #D07A88; --wine-soft: #3A2328;
+      --paper: #121916; --card: #1B2420; --line: #3A4A42; --line-soft: #26322D;
+      --ink: #ECE3D2; --muted: #A99F8F; --ok: #74B48D;
+      color-scheme: dark;
+    }
+    html.dark .chip, html.dark .coupon-check { background: #222D28; }
+    html.dark input[type=text], html.dark textarea, html.dark select { background: #141C18; color: var(--ink); }
+    html.dark .quiz input { background: #141C18; color: var(--ink); }
+    html.dark .bar .track, html.dark .meter { background: #2C3833; }
+    html.dark .btn-line { color: var(--gold); }
+    html.dark .b-free { color: var(--gold); }
+    html.dark .b-closed, html.dark .b-missed { color: var(--muted); border-color: #6B6258; }
+    html.dark .b-upcoming { color: #B9ADE6; border-color: #7D71A8; }
+    html.dark .b-stamp { background: #8E3445; }
+    html.dark .seg button { color: var(--muted); }
+    html.dark .seg button.on { color: var(--ink); }
+    html.dark .stop .closed { background: #26322D; border-color: #5A5048; }
+    html.dark .stop-label .t[style*="#5E554C"] { color: var(--muted) !important; }
+    html.dark .sheet-body p[style*="#4A4038"] { color: var(--muted) !important; }
+    html.dark .busy { background: rgba(18,25,22,0.6); }
+    html.dark .tabbar { box-shadow: 0 -3px 0 -2px var(--line); border-top-color: var(--line); }
     .boot { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 20px; }
     .error-box { background: var(--wine-soft); color: var(--wine); border-radius: 14px; padding: 14px 16px; font-size: 14px; }
   </style>
@@ -243,15 +284,19 @@
       <div class="title">三鷹シェアハウス上映会</div>
       <svg class="ornament" width="140" height="14" viewBox="0 0 140 14" fill="none" stroke="#B08A48" stroke-width="1.2" aria-hidden="true"><path d="M2 7C24 7 34 1 52 7S62 12 66 7"/><path d="M138 7C116 7 106 1 88 7S78 12 74 7"/><path d="M70 2L74 7L70 12L66 7Z" fill="#B08A48"/></svg>
       <div id="user-display" class="tiny muted">ユーザー情報を確認中...</div>
+        <button class="theme-btn" id="theme-btn" data-act="theme" aria-label="表示の明るさを切り替え">🌗 自動</button>
       <div id="season" class="seasons hidden">
         <div class="seasons-cap">シーズンを選ぶ</div>
         <div class="seasons-row" id="season-row" role="tablist" aria-label="シーズン"></div>
       </div>
     </header>
     <main id="view">
-      <div class="boot">
-        <div class="spinner"></div>
-        <div id="boot-text" class="small muted">アプリを準備しています...</div>
+      <div class="skel-wrap" aria-busy="true">
+        <div class="skel skel-today"></div>
+        <div class="skel skel-stamps"></div>
+        <div class="skel skel-tile"></div>
+        <div class="skel skel-tile"></div>
+        <div id="boot-text" class="small muted center">アプリを準備しています...</div>
         <div id="boot-error"></div>
       </div>
     </main>
@@ -262,6 +307,7 @@
   <div id="modal-root"></div>
   <div id="busy" class="busy hidden"><div class="spinner"></div></div>
   <div id="toast" class="toast off" role="status"></div>
+  <div id="ptr" class="ptr" aria-hidden="true"><div class="spinner"></div><span>引っぱって更新</span></div>
 
   <script>
     const GAS_URL = "https://script.google.com/macros/s/AKfycbzxmuyRq6yNirwKO41B9y6Ly65v7Lv5fQIgPV_8qG7bpPHRNBJsvPw1VhBCdDIBS80lcA/exec";
@@ -439,15 +485,16 @@
     async function load(silent) {
       const res = await api({ action: "GET_STATUS" });
       if (!res.ok) {
-        if (silent) { toast(res.error || "読み込みに失敗しました", true); return; }
+        if (silent) { toast(res.error || "読み込みに失敗しました", true); return false; }
         bootError(res.error === "unauthorized" ? "LINEの認証に失敗しました。LINEアプリから開き直してください。" : (res.error || "データの読み込みに失敗しました。"));
-        return;
+        return false;
       }
       D = res;
       D.userStamps = D.userStamps || []; D.userReacted = D.userReacted || []; D.allBookings = D.allBookings || []; D.reactions = D.reactions || {};
       if (!season || !seasonsSorted().includes(season)) season = pickDefaultSeason();
       document.getElementById("user-display").textContent = `${me.displayName} さん${D.isAdmin ? "（管理者）" : ""}`;
       render();
+      return true;
     }
 
     async function run(payload, okMessage) {
@@ -491,7 +538,7 @@
     function bootError(msg) {
       document.getElementById("boot-text").textContent = "";
       document.getElementById("boot-error").innerHTML = `<div class="error-box">${esc(msg)}</div>`;
-      document.querySelector(".boot .spinner")?.remove();
+      document.querySelectorAll(".skel").forEach(el => el.remove()); // 骨組みを消してエラーだけ見せる
     }
 
     /* ============================================================
