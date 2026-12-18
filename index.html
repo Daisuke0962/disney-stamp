@@ -242,6 +242,29 @@
     .boot-pct { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 26px; color: var(--gold-text); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
     .boot-bar { width: 72%; height: 4px; border-radius: 2px; background: var(--line-soft); overflow: hidden; }
     .boot-bar i { display: block; height: 100%; width: 0; border-radius: 2px; background: linear-gradient(90deg, var(--gold-dark), var(--gold)); }
+        /* ===== 称号・連続参加 ===== */
+    .title-card { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 18px 16px; margin-top: 14px; text-align: center; }
+    .title-icon { font-size: 44px; line-height: 1; }
+    .title-name { font-size: 22px; font-weight: 700; letter-spacing: 0.12em; }
+    .title-ladder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; margin-top: 6px; }
+    .title-ladder div { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px; color: var(--muted); padding: 6px 0; border-radius: 12px; }
+    .title-ladder div span { font-size: 22px; opacity: .35; }
+    .title-ladder div.got span { opacity: 1; }
+    .title-ladder div.now { background: var(--line-soft); color: var(--ink); font-weight: 700; }
+    .chip .tt { margin-left: 3px; }
+    .streak { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; padding: 2px 12px; border-radius: 999px; background: var(--wine-soft); color: var(--wine); font-size: 13px; font-weight: 700; }
+    /* ===== 季節の演出（スタンプの小径） ===== */
+    .path-card { position: relative; overflow: hidden; }
+    .season-fx { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+    /* ===== 予告編・作品情報 ===== */
+    .movie-tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+    .movie-tags span { font-size: 12px; padding: 1px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+    .trailer { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; border: none; padding: 0; border-radius: 14px; overflow: hidden; background: #000; }
+    .trailer img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .85; }
+    .trailer .play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 64px; height: 64px; border-radius: 50%; background: rgba(30,58,51,.85); box-shadow: 0 0 0 2px var(--gold); display: flex; align-items: center; justify-content: center; }
+    .trailer iframe { width: 100%; height: 100%; border: 0; display: block; }
+    .credit { font-size: 11px; color: var(--muted); text-align: center; line-height: 1.6; }
+    .credit img { height: 12px; vertical-align: middle; margin-right: 4px; }
     @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
     /* ===== 下に引っぱって再読み込み ===== */
@@ -344,6 +367,18 @@
     let seasonRowReady = false;   // シーズンのタブを一度表示したか（2回目以降はなめらかに動かす）
     let modalCoupon = null;       // 予約確認で選んだクーポンの有無
     let audioCtx = null;          // 効果音用（タップしたときに準備する）
+        let trailerOpen = null;       // 予告編を再生中の作品ID
+
+    // ---- 称号：そのシーズンの上映作品のうち、何％のスタンプを集めたかで決まる ----
+    const TITLES = [
+      { min: 0,  icon: "🗺", name: "旅人",     latin: "Le voyageur" },
+      { min: 30, icon: "🛡", name: "騎士",     latin: "Le chevalier" },
+      { min: 55, icon: "🪄", name: "魔法使い", latin: "L'enchanteur" },
+      { min: 80, icon: "👑", name: "王様",     latin: "Le roi" }
+    ];
+    // TMDBの承認ロゴの画像URL（https://www.themoviedb.org/about/logos-attribution から。空欄なら文字だけ）
+    const TMDB_LOGO_URL = "";
+    
 
     /* ============================================================
      * 読み込み中のパーセンテージ（演出）
@@ -468,6 +503,99 @@
       const t = today0().getTime();
       const future = list.filter(s => seasonEvents(s).some(id => { const f = firstDate(D.events[id]); return f && f.getTime() >= t; }));
       return future[0] || list[list.length - 1] || "";
+    }
+    // ---- 称号 ----
+    function titleIndex(count, total) {
+      const pct = total ? count / total * 100 : 0;
+      let i = 0;
+      TITLES.forEach((t, k) => { if (pct >= t.min) i = k; });
+      return i;
+    }
+    function titleOf(count, total) { return TITLES[titleIndex(count, total)]; }
+    function seasonStampCount(s) { return seasonEvents(s).filter(id => stampOf(id)).length; }
+    function myTitle(s) { return titleOf(seasonStampCount(s), seasonEvents(s).length); }
+    // その称号に必要なスタンプの数
+    function needFor(t, total) { return Math.ceil(t.min / 100 * total - 1e-9); }
+
+    // ---- 連続参加（スタンプを連続で集めた作品数。回答期限内で未回答の作品は数えずに飛ばす） ----
+    function streakCount() {
+      const t = today0();
+      const ids = Object.keys(D.events).filter(id => { const f = firstDate(D.events[id]); return f && (day0(f) <= t || stampOf(id)); })
+        .sort((a, b) => firstDate(D.events[b]) - firstDate(D.events[a]));
+      let n = 0;
+      for (const id of ids) {
+        if (stampOf(id)) { n++; continue; }
+        const ev = D.events[id], l = lastDate(ev);
+        if (myBooking(id) && quizState(ev) === "open") continue; // まだ答えられる作品は保留
+        if (l && day0(l) >= t) continue;                          // まだ上映期間中の作品は保留
+        break;
+      }
+      return n;
+    }
+
+    // ---- 季節の演出（いまの月で決まる）----
+    function seasonKind() { const m = new Date().getMonth() + 1; return (m === 12 || m <= 2) ? "snow" : m <= 5 ? "sakura" : m <= 8 ? "firefly" : "leaf"; }
+    let fxRaf = null;
+    function startSeasonFx() {
+      cancelAnimationFrame(fxRaf);
+      if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const card = document.querySelector(".path-card");
+      if (!card) return;
+      const c = document.createElement("canvas");
+      c.className = "season-fx";
+      card.appendChild(c);
+      const W = card.clientWidth, H = card.clientHeight, dpr = window.devicePixelRatio || 1;
+      c.width = W * dpr; c.height = H * dpr;
+      const ctx = c.getContext("2d"); ctx.scale(dpr, dpr);
+      const kind = seasonKind();
+      const leafColors = ["#C8743A", "#D9A441", "#A8452E"];
+      const make = (anywhere) => ({
+        x: Math.random() * W, y: anywhere || kind === "firefly" ? Math.random() * H : -12,
+        r: kind === "snow" ? 1.6 + Math.random() * 2.4 : 3 + Math.random() * 3,
+        vy: kind === "firefly" ? (Math.random() - 0.5) * 0.25 : 0.35 + Math.random() * 0.6,
+        vx: (Math.random() - 0.5) * 0.3, a: Math.random() * 6.28, va: (Math.random() - 0.5) * 0.05,
+        ph: Math.random() * 6.28, col: leafColors[Math.random() * 3 | 0]
+      });
+      const ps = Array.from({ length: kind === "firefly" ? 16 : 26 }, () => make(true));
+      (function frame() {
+        if (!c.isConnected) return;
+        ctx.clearRect(0, 0, W, H);
+        ps.forEach((p, i) => {
+          p.ph += 0.03; p.a += p.va;
+          p.x += p.vx + Math.sin(p.ph) * (kind === "firefly" ? 0.35 : 0.45);
+          p.y += p.vy;
+          if (p.y > H + 12 || p.y < -14 || p.x < -14 || p.x > W + 14) { ps[i] = make(false); return; }
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a);
+          if (kind === "snow") {
+            ctx.globalAlpha = 0.9; ctx.fillStyle = "#FFFFFF"; ctx.strokeStyle = "rgba(120,145,170,.55)"; ctx.lineWidth = 0.8;
+            ctx.beginPath(); ctx.arc(0, 0, p.r, 0, 6.28); ctx.fill(); ctx.stroke();
+          } else if (kind === "sakura") {
+            ctx.globalAlpha = 0.85; ctx.fillStyle = "#F2B3C2";
+            ctx.beginPath(); ctx.ellipse(0, 0, p.r, p.r * 0.6, 0, 0, 6.28); ctx.fill();
+          } else if (kind === "firefly") {
+            const glow = 0.35 + 0.65 * Math.abs(Math.sin(p.ph * 1.6));
+            const g = ctx.createRadialGradient(0, 0, 0, 0, 0, p.r * 3);
+            g.addColorStop(0, `rgba(240,240,140,${glow})`); g.addColorStop(1, "rgba(240,240,140,0)");
+            ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, p.r * 3, 0, 6.28); ctx.fill();
+          } else {
+            ctx.globalAlpha = 0.85; ctx.fillStyle = p.col;
+            ctx.beginPath(); ctx.ellipse(0, 0, p.r * 1.3, p.r * 0.7, 0, 0, 6.28); ctx.fill();
+            ctx.strokeStyle = "rgba(80,40,20,.4)"; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(-p.r * 1.3, 0); ctx.lineTo(p.r * 1.3, 0); ctx.stroke();
+          }
+          ctx.restore();
+        });
+        fxRaf = requestAnimationFrame(frame);
+      })();
+    }
+
+    // ---- 予告編・作品情報 ----
+    function trailerHtml(id, yt) {
+      if (trailerOpen === id) return `<div class="trailer"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(yt)}?autoplay=1&playsinline=1&rel=0" title="予告編" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
+      return `<button class="trailer" data-act="trailer" data-id="${esc(id)}" aria-label="予告編を再生"><img src="https://i.ytimg.com/vi/${encodeURIComponent(yt)}/hqdefault.jpg" alt="" loading="lazy">
+        <span class="play"><svg width="26" height="26" viewBox="0 0 24 24" fill="#DCC089" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span></button>`;
+    }
+    function tmdbCredit() {
+      return `<div class="credit">${TMDB_LOGO_URL ? `<img src="${esc(TMDB_LOGO_URL)}" alt="TMDB">` : ""}上映時間・ジャンル・予告編の情報は TMDB を利用しています。<br>This product uses the TMDB API but is not endorsed or certified by TMDB.</div>`;
     }
 
     // ---- 割引クーポン ----
@@ -616,6 +744,7 @@
 
       const view = document.getElementById("view");
       view.innerHTML = tab === "home" ? renderHome() : tab === "stamps" ? renderStamps() : tab === "records" ? renderRecords() : renderAdmin();
+      if (tab === "stamps") startSeasonFx();
       if (openSheetId) renderSheet();
     }
 
@@ -732,7 +861,8 @@
       const ids = seasonEvents(season);
       const got = ids.filter(id => stampOf(id)).length;
       const stampsHtml = `<section class="card mystamps" aria-label="獲得したスタンプ">
-          <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="letter-spacing:0.08em">獲得したスタンプ</b><span class="small muted">${got} / ${ids.length}</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="letter-spacing:0.08em">獲得したスタンプ</b><span class="small muted">${myTitle(season).icon} ${esc(myTitle(season).name)} ・ ${got} / ${ids.length}</span></div>
+          ${streakCount() >= 2 ? `<span class="streak">🔥 ${streakCount()}作連続参加中！</span>` : ""}
           ${ids.length ? `<div class="seals">${ids.map((id, i) => stampOf(id)
               ? `<button class="seal seal-sm" style="transform:rotate(${i % 2 ? 7 : -6}deg);border:none;padding:0" data-act="sheet" data-id="${esc(id)}" aria-label="${esc(D.events[id].name)}（獲得済み）"><span class="seal-icon">${esc(stampIcon(id))}</span></button>`
               : `<button class="slot" data-act="sheet" data-id="${esc(id)}" aria-label="${esc(D.events[id].name)}（未獲得）">${i + 1}</button>`).join("")}</div>
@@ -902,7 +1032,7 @@
         const seen = list.filter(x => (D.events[x.id].season || "未設定") === s);
         const got = ids.filter(id => stampOf(id)).length;
         return `<button class="rec-row" data-act="season-go" data-season="${esc(s)}"><div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
-            <div style="display:flex;justify-content:space-between"><b class="small">${esc(s)}</b><span class="small">${seen.length} / ${ids.length} 作品${got === ids.length && ids.length ? ' <span style="color:var(--gold-dark)">★</span>' : ""}</span></div>
+            <div style="display:flex;justify-content:space-between"><b class="small">${myTitle(s).icon} ${esc(s)}</b><span class="small">${seen.length} / ${ids.length} 作品${got === ids.length && ids.length ? ' <span style="color:var(--gold-dark)">★</span>' : ""}</span></div>
             <div class="meter"><i style="width:${ids.length ? Math.round(seen.length / ids.length * 100) : 0}%"></i></div></div><span class="muted">›</span></button>`;
       }).join("");
       const rows = list.map(x => {
@@ -911,12 +1041,33 @@
           <div style="flex:1;min-width:0"><b style="font-size:15px">${esc(ev.name)}</b><div class="tiny muted">${x.d ? esc(fmt(`${x.d.getFullYear()}/${x.d.getMonth() + 1}/${x.d.getDate()}`, false)) : ""} ・ ${esc(ev.season || "")}</div></div>
           ${x.stamp ? `<div class="seal seal-sm" style="width:40px;height:40px"><span class="seal-icon" style="font-size:18px">${esc(stampIcon(x.id))}</span></div>` : '<span class="tiny muted">スタンプなし</span>'}</button>`;
       }).join("");
+      // 今シーズンの称号
+      const ts = pickDefaultSeason();
+      const tTotal = seasonEvents(ts).length, tGot = seasonStampCount(ts), tIdx = titleIndex(tGot, tTotal), tNow = TITLES[tIdx], tNext = TITLES[tIdx + 1];
+      const titleHtml = ts && tTotal ? `<section class="card title-card" aria-label="今シーズンの称号">
+          <div class="small muted">${esc(ts)} の称号</div>
+          <div class="title-icon">${tNow.icon}</div>
+          <div class="latin" style="font-size:15px">${esc(tNow.latin)}</div>
+          <div class="title-name">${esc(tNow.name)}</div>
+          <div class="small muted">${tNext ? `あと <b style="color:var(--wine)">${Math.max(1, needFor(tNext, tTotal) - tGot)}</b> 作品のスタンプで「${esc(tNext.name)}」` : "最高の称号です。おめでとうございます！"}</div>
+          <div class="title-ladder">${TITLES.map((t, k) => `<div class="${k <= tIdx ? "got" : ""} ${k === tIdx ? "now" : ""}"><span>${t.icon}</span>${esc(t.name)}<span style="font-size:11px;opacity:1">${needFor(t, tTotal)}作〜</span></div>`).join("")}</div>
+          <div class="tiny muted">シーズンの上映作品のうち、スタンプを集めた割合で決まります（30%で騎士・55%で魔法使い・80%で王様）</div>
+        </section>` : "";
+      const st = streakCount();
       return `<div class="section-title" style="margin-top:6px"><div class="latin">Mon carnet</div><h2>鑑賞記録</h2>${ORNAMENT}</div>
-        <section class="card rec-sum" style="margin-top:14px"><div><b>${list.length}</b><span class="tiny muted">観た作品</span></div><div><b>${stamps}</b><span class="tiny muted">スタンプ</span></div><div><b>${D.userReacted.length}</b><span class="tiny muted">送った感想</span></div></section>
+        ${titleHtml}
+        ${st >= 2 ? `<div class="center" style="margin-top:12px"><span class="streak">🔥 ${st}作連続参加中！</span></div>` : ""}
+        <section class="card rec-sum" style="margin-top:14px">
+          <div><b>${list.length}</b><span class="tiny muted">観た作品</span></div>
+          <div><b>${stamps}</b><span class="tiny muted">スタンプ</span></div>
+          <div><b>${D.userReacted.length}</b><span class="tiny muted">送った感想</span></div>
+        </section>
         ${first ? `<div class="small muted center" style="margin-top:10px">はじめての参加：${first.getFullYear()}年${first.getMonth() + 1}月${first.getDate()}日</div>` : ""}
         ${seasonRows ? `<section class="section"><h2 style="margin:0;font-size:18px;letter-spacing:0.08em">シーズンごと</h2><div class="card">${seasonRows}</div></section>` : ""}
         <section class="section"><h2 style="margin:0;font-size:18px;letter-spacing:0.08em">観た作品</h2>
-          ${rows ? `<div class="card">${rows}</div>` : '<div class="small muted">まだ記録はありません。上映会に参加すると、ここに観た作品が並びます。</div>'}</section>`;
+            ${rows ? `<div class="card">${rows}</div>` : '<div class="small muted">まだ記録はありません。上映会に参加すると、ここに観た作品が並びます。</div>'}
+        </section>
+        <div style="margin-top:22px">${tmdbCredit()}</div>`;
     }
 
     /* ============================================================
@@ -1022,7 +1173,7 @@
       renderSheet(true);
       if (focus) setTimeout(() => document.getElementById(`sheet-${focus}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 250);
     }
-    function closeSheet() { openSheetId = null; document.getElementById("sheet-root").innerHTML = ""; document.body.style.overflow = ""; }
+    function closeSheet() { trailerOpen = null; openSheetId = null; document.getElementById("sheet-root").innerHTML = ""; document.body.style.overflow = ""; }
 
     function renderSheet(first) {
       const id = openSheetId;
@@ -1053,7 +1204,8 @@
         // 6人を超えたら「ほか◯人を見る」で全員表示（もう一度押すと たたむ）
         const ekey = id + "|" + key;
         const open = expanded.has(ekey);
-        const names = (open ? ms : ms.slice(0, 6)).map(m => `<span class="chip">${esc(m.displayName)}</span>`).join("");
+        const total = seasonEvents(ev.season || "未設定").length;
+        const names = (open ? ms : ms.slice(0, 6)).map(m => { const t = titleOf(m.ss || 0, total); return `<span class="chip">${esc(m.displayName)}<span class="tt" title="${esc(t.name)}">${t.icon}</span></span>`; }).join("");
         const moreBtn = ms.length > 6 ? `<button class="more-link ${open ? "open" : ""}" data-act="more" data-key="${esc(ekey)}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>${open ? "たたむ" : `ほか${ms.length - 6}人を見る`}</button>` : "";
         const clickable = canBook(ev.status) && !mine;
         return `<div class="date-row ${mine ? "mine" : ""}" ${clickable ? `role="button" tabindex="0" style="cursor:pointer" data-act="book" data-id="${esc(id)}" data-date="${esc(d)}"` : ""}>
@@ -1125,9 +1277,11 @@
             <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">${badges.join("")}</div>
             <h1 style="margin:0;font-size:26px;letter-spacing:0.08em;line-height:1.3">${esc(ev.name)}</h1>
             ${ORNAMENT}
+            ${ev.runtime || ev.genres ? `<div class="movie-tags">${ev.runtime ? `<span>⏱ ${ev.runtime}分</span>` : ""}${String(ev.genres || "").split(/[、,／\/・]/).map(g => g.trim()).filter(Boolean).map(g => `<span>${esc(g)}</span>`).join("")}</div>` : ""}
             ${ev.catchphrase ? `<p style="margin:0;font-size:15px;color:#4A4038;white-space:pre-wrap">${esc(ev.catchphrase)}</p>` : ""}
             <div class="small muted">${payLine}</div>
           </div>
+          ${ev.trailer ? `<section class="section" style="margin:0"><h2 style="margin:0;font-size:18px;letter-spacing:0.08em">予告編</h2>${trailerHtml(id, ev.trailer)}</section>` : ""}
           <section class="section" style="margin:0"><h2 style="margin:0;font-size:18px;letter-spacing:0.08em">日程と参加者</h2>
             ${canBook(ev.status) ? `<p class="small muted" style="margin:0">${b ? "別の日程をタップすると、日程を変更できます。" : "日程をタップすると、確認が出てすぐ予約できます。"}</p>` : ""}
             ${dateRows}${bookingActions}
@@ -1136,6 +1290,7 @@
           <section class="section" id="sheet-feel" style="margin:0">
             <div style="display:flex;justify-content:space-between;align-items:baseline"><h2 style="margin:0;font-size:18px;letter-spacing:0.08em">みんなの感想</h2><span class="small muted">${total ? `合計 ${total}件` : ""}</span></div>
             ${chart}<div style="border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px">${feelForm}</div>
+            ${ev.runtime || ev.genres || ev.trailer ? tmdbCredit() : ""}
           </section>
         </div></div></div></div>`;
       document.body.style.overflow = "hidden";
@@ -1287,6 +1442,7 @@
       else if (act === "season") { season = el.dataset.season; adminEventId = null; render(); }
       else if (act === "sheet") openSheet(id, el.dataset.focus);
       else if (act === "close") closeSheet();
+      else if (act === "trailer") { trailerOpen = id; renderSheet(); }
       else if (act === "more") { const k = el.dataset.key; expanded.has(k) ? expanded.delete(k) : expanded.add(k); renderSheet(); }
       else if (act === "pay") { const ev = D.events[id]; const url = payLinkOf(ev, myBooking(id)); if (url) openExternal(url); }
       else if (act === "coupon") run({ action: "SET_COUPON", eventId: id, value: el.dataset.val === "1" }, el.dataset.val === "1" ? "クーポンを使う設定にしました" : "クーポンを使わない設定にしました");
@@ -1315,6 +1471,8 @@
         const val = (document.getElementById("quiz-input")?.value || "").trim();
         if (!val) { toast("回答を入力してください", true); return; }
         unlockAudio(); // タップした瞬間に音の準備をしておく（あとで鳴らせるように）
+        const evSeason = D.events[id].season || season;
+        const titleBefore = myTitle(evSeason);
         busy(true);
         const res = await api({ action: "CHECK_STAMP", eventId: id, answer: val });
         if (res.ok) {
@@ -1324,8 +1482,11 @@
             toast("正解！スタンプを押しました");
             closeSheet(); tab = "stamps"; season = D.events[id].season || season; justStamped = String(id); render(); justStamped = null;
             celebrateStamp();
+            const titleAfter = myTitle(season);
             const sids = seasonEvents(season);
-            if (sids.length && sids.every(x => stampOf(x))) setTimeout(() => showFinale(season), 2200); // 全作品をめぐった！
+            const complete = sids.length && sids.every(x => stampOf(x));
+            if (titleAfter.name !== titleBefore.name) setTimeout(() => { toast(`称号が上がりました：${titleAfter.icon} ${titleAfter.name}`); goldDust(innerWidth / 2, innerHeight * 0.45, 60, 5); }, 1500);
+            if (complete) setTimeout(() => showFinale(season), titleAfter.name !== titleBefore.name ? 3600 : 2200); // 全作品をめぐった！
           }
         } else {
           busy(false);
