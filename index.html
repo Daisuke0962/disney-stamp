@@ -1277,7 +1277,7 @@
             <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">${badges.join("")}</div>
             <h1 style="margin:0;font-size:26px;letter-spacing:0.08em;line-height:1.3">${esc(ev.name)}</h1>
             ${ORNAMENT}
-            ${ev.runtime || ev.genres ? `<div class="movie-tags">${ev.runtime ? `<span>⏱ ${ev.runtime}分</span>` : ""}${String(ev.genres || "").split(/[、,／\/・]/).map(g => g.trim()).filter(Boolean).map(g => `<span>${esc(g)}</span>`).join("")}</div>` : ""}
+            ${ev.runtime || ev.genres || ev.year ? `<div class="movie-tags">${ev.year ? `<span>📅 ${esc(ev.year)}年</span>` : ""}${ev.runtime ? `<span>⏱ ${ev.runtime}分</span>` : ""}${String(ev.genres || "").split(/[、,／\/・]/).map(g => g.trim()).filter(Boolean).map(g => `<span>${esc(g)}</span>`).join("")}</div>` : ""}
             ${ev.catchphrase ? `<p style="margin:0;font-size:15px;color:#4A4038;white-space:pre-wrap">${esc(ev.catchphrase)}</p>` : ""}
             <div class="small muted">${payLine}</div>
           </div>
