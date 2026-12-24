@@ -353,7 +353,11 @@
     .twinkle { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle, #fff 0, rgba(190,220,255,.7) 30%, transparent 70%); opacity: 0; animation: twk 1.4s ease-in-out var(--dl) infinite; }
     @keyframes twk { 50% { opacity: 1; transform: scale(1.6); } }
     /* ===== 師匠の褒美 ===== */
-    .rw-scene { background: radial-gradient(ellipse at 50% 30%, rgba(30,40,90,.92), rgba(6,8,20,.98)); }
+    .rw-scene { background: radial-gradient(ellipse at 50% 30%, rgba(214,96,150,.93), rgba(70,14,48,.98)); }
+    .rw-scene .rw-line { color: #FFE3F0; text-shadow: 0 0 12px rgba(255,190,220,.8); }
+    .cl-scene { background: radial-gradient(ellipse at 50% 30%, rgba(30,40,90,.92), rgba(6,8,20,.98)); }
+    .baka-card.home { transition: transform .7s cubic-bezier(.6,0,.4,1), opacity .7s; }
+    .baka-card.home.in { transform: translate(0, 300px) scale(.1) rotate(0); opacity: 0; }
     .rw-stage { position: relative; width: 340px; height: 640px; max-height: 92vh; }
     .rw-sid { position: absolute; left: 50%; bottom: 0; height: 50%; width: auto; transform: translateX(-50%); filter: drop-shadow(0 0 24px rgba(140,180,255,.45)); animation: fadeIn .8s ease both; transform-origin: 50% 10%; }
     .rw-sid.shake { animation: sidShake .14s linear 5; }
@@ -1722,6 +1726,8 @@
       else if (act === "refresh") refreshNow(el);
       else if (act === "report") showReport();
       else if (act === "reward-cert") showRewardCert();
+      else if (act === "replay-clear") { document.querySelector(".report")?.remove(); clearShow(); }
+      else if (act === "replay-reward") { document.querySelector(".report")?.remove(); rewardShow(); }
       else if (act === "report-save") saveReport(false);
       else if (act === "report-share") saveReport(true);
       else if (act === "shot-close") document.querySelector(".shot")?.remove();
@@ -2455,12 +2461,48 @@
       endScene(sc, tShake + 3600);
       setTimeout(showRewardCert, tShake + 3800);
     }
+    // 通常クリア：7つのアイテムが帽子に戻っていく → 星くず → 成績表
+    function clearShow() {
+      unlockAudio();
+      const items = [
+        { a: "白黒のフィルムリール", src: REEL_IMGS[REEL_IMGS.length - 1] }, { a: "舞踏会の燭台", src: EGG_IMG.ball },
+        { a: "小さな金の鍵", src: EGG_IMG.alice }, { a: "ガラスの靴", src: REEL_IMGS[2] },
+        { a: "魔法の鏡", src: EGG_IMG.mirror }, { a: "願い星のかけら", src: EGG_IMG.fairy }, { a: "魔法のランプ", src: EGG_IMG.genie }
+      ];
+      const sc = eggScene(`<div class="rw-stage"><img class="rw-sid" src="${EGG_IMG.yensid}" alt=""><div class="rw-cards"></div><div class="rw-line">……よくぞ、すべて戻してくれた。</div></div>`);
+      sc.classList.add("cl-scene");
+      const cards = sc.querySelector(".rw-cards"), sid = sc.querySelector(".rw-sid"), els = [];
+      items.forEach((x, i) => setTimeout(() => {
+        const c = document.createElement("div");
+        c.innerHTML = `<div class="baka-card home"><div class="bc-pic"><img src="${x.src}" alt="" style="object-fit:${i === 4 || i === 6 ? "contain" : "cover"}"></div><b>${esc(EGGS[i + 1].icon + " " + x.a)}</b></div>`;
+        const el = c.firstChild, col = i % 3, row = Math.floor(i / 3);
+        el.style.setProperty("--tx", (i === 6 ? 0 : (col - 1) * 108) + "px"); el.style.setProperty("--ty", (row * 96) + "px"); el.style.setProperty("--rot", (Math.random() * 10 - 5) + "deg");
+        el.style.transform = `translate(var(--tx), var(--ty)) rotate(var(--rot))`;
+        cards.appendChild(el); els.push(el);
+        setTimeout(() => { el.style.animation = "none"; }, 600); // 飛び出し終わったら、帽子へ戻る動きに切り替えられるように
+        tone(523 + i * 70, 0, 0.18, "sine", 0.07); buzz(15);
+      }, 700 + i * 380));
+      // ひとつずつ、帽子の中へ
+      const tIn = 700 + 7 * 380 + 600;
+      for (let i = 0; i < 7; i++) setTimeout(() => { const el = els[i]; if (!el) return; el.style.transform = ""; el.classList.add("in"); tone(1046 + i * 120, 0, 0.12, "sine", 0.05); }, tIn + i * 160);
+      const tShake = tIn + 7 * 160 + 500;
+      setTimeout(() => { sid.classList.add("shake"); sweep(300, 1200, 0, 0.7, "sine", 0.06); }, tShake);
+      setTimeout(() => {
+        motes(sc, 50, { x0: 0, w: 100, y0: 20, h: 70, spread: 1.2, c1: "rgba(255,250,225,1)", c2: "rgba(243,213,138,.6)" });
+        motes(sc, 24, { x0: 0, w: 100, y0: 20, h: 70, spread: 1.6, c1: "rgba(235,245,255,1)", c2: "rgba(140,180,255,.55)" });
+        sc.querySelector(".rw-line").classList.add("on");
+        [392, 523, 659, 784].forEach((f, i) => tone(f, i * 0.12, 0.6, "sine", 0.07)); buzz([30, 30, 80]);
+      }, tShake + 500);
+      endScene(sc, tShake + 3200);
+      setTimeout(showReport, tShake + 3400);
+    }
     function showRewardCert() {
       const rw = D.egg && D.egg.reward; if (!rw) return;
       const d = new Date(rw.at || Date.now());
       const div = document.createElement("div");
       div.className = "report"; div.dataset.act = "report-bg";
       div.innerHTML = `<div class="report-tools" data-html2canvas-ignore="true">
+          <button data-act="replay-reward" aria-label="演出をもう一度見る" style="margin-right:auto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>演出をもう一度見る</span></button>
           <button data-act="report-save" aria-label="画像で保存"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>保存</span></button>
           <button data-act="report-share" aria-label="共有"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 12v8h14v-8"/></svg><span>共有</span></button>
         </div>
@@ -2523,6 +2565,7 @@
       const div = document.createElement("div");
       div.className = "report"; div.dataset.act = "report-bg";
       div.innerHTML = `<div class="report-tools" data-html2canvas-ignore="true">
+          <button data-act="replay-clear" aria-label="演出をもう一度見る" style="margin-right:auto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>演出をもう一度見る</span></button>
           <button data-act="report-save" aria-label="画像で保存"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg><span>保存</span></button>
           <button data-act="report-share" aria-label="共有"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5M5 12v8h14v-8"/></svg><span>共有</span></button>
         </div>
@@ -2640,7 +2683,7 @@
         setTimeout(rewardShow, 400);
       } else if (op === "report" && D && eggDone()) {
         tab = "records"; render(); window.scrollTo({ top: 0 });
-        setTimeout(showReport, 400);
+        setTimeout(clearShow, 400);
       }
     };
   </script>
