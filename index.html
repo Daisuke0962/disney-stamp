@@ -523,7 +523,7 @@
     .siren { position: absolute; font-size: 33.5px; animation: siren .4s linear infinite; }
     @keyframes siren { 50% { filter: drop-shadow(0 0 14px #FF3B3B); transform: scale(1.15); } }
     .warn { position: absolute; left: 50%; top: 30%; transform: translateX(-50%); width: 86%; background: #1A0D0F; color: #FF6B70; border: 2px solid #E0383E; border-radius: 12px; padding: 12px; font-weight: 700; font-size: 13px; text-align: center; letter-spacing: 0.04em; animation: rise .3s ease both; }
-    .streak { position: absolute; top: 46%; left: -40%; width: 40%; height: 26px; border-radius: 20px; background: linear-gradient(90deg, transparent, #3C7DD9 60%, #7FB2FF); filter: blur(2px); animation: dash .35s ease-in forwards; }
+    .st-dash { position: absolute; top: 46%; left: -40%; width: 40%; height: 26px; border-radius: 20px; background: linear-gradient(90deg, transparent, #3C7DD9 60%, #7FB2FF); filter: blur(2px); animation: dash .35s ease-in forwards; }
     @keyframes dash { to { transform: translateX(260vw); } }
     .bpaw { position: absolute; width: 34px; height: 34px; opacity: 0; animation: pawIn .2s ease forwards; }
     @keyframes pawIn { to { opacity: .9; } }
@@ -2052,7 +2052,7 @@
       pop("ウーッ！ウーッ！", innerWidth / 2, innerHeight * 0.18, { size: 30, rot: 4, dur: 1.4 });
       await wait(1700);
       g.querySelector(".alarm-fx").remove(); g.querySelector(".warn").remove();
-      const st = document.createElement("div"); st.className = "streak"; g.appendChild(st);
+      const st = document.createElement("div"); st.className = "st-dash"; g.appendChild(st);
       sweep(1200, 200, 0, 0.3, "sawtooth", 0.05);
       await wait(350);
       // 青い肉球の足あと
